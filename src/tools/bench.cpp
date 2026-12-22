@@ -222,6 +222,20 @@ void Bench::learn() {
     steps(60, false);
     return "";
   });
+  on("save", [this](const Args &a) -> Str {  // save <name>: the game as it stands, into name.sav in --out
+    const Str n = a.str(0);
+    return a.bad || sys::write(opt.out, n + ".sav", Saves::text(saves.take())) ? "" : "it cannot be written";
+  });
+  on("load", [this](const Args &a) -> Str {  // load <name | file with a slash in it>: takes up a saved game
+    Str n = a.str(0), text;
+    if (a.bad) return "";
+    if (n.find('/') == Str::npos) n = opt.out + "/" + n + ".sav";
+    SaveData d;
+    if (sys::read(n, text, 1 << 20) != sys::READ || !Saves::parse(text, d)) return "it cannot be read";
+    saves.apply(d);
+    steps(30, false);
+    return "";
+  });
   on("shot", [this](const Args &a) -> Str {
     while (warm < SETTLE) {
       R.lastEye = {1e9f, 0, 0};  // as after a cut: the eye is used to the light at once

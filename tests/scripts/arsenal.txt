@@ -1,5 +1,5 @@
 # Every weapon is taken, aimed, fired and reloaded, and the counting is checked: gridlock --script tests/scripts/arsenal.txt --out out/arsenal --mute
-# The run stops at the first "expect" that does not hold. Money, rank and shops are not tried here.
+# Run from the top of the source. The run stops at the first "expect" that does not hold. Money, rank and shops are not tried here.
 wait 60
 play
 wait 300               # the story's first job begins a few seconds in
@@ -326,9 +326,32 @@ ammo
 expect name pistol
 expect mag > 12
 
+# ---- kept and taken up again; a game from before the arsenal still loads (run from the top of the source) ----
+give magnum
+ammo
+save arsenal
+key RMB down
+wait 30
+key LMB tap
+wait 40
+key RMB up
+expect mag 5
+give all
+load arsenal
+expect name magnum
+expect mag 6
+expect reserve 60
+load tests/scripts/before_arsenal.sav
+expect arms ["fists","pistol","smg"]
+expect name pistol
+expect mag 12          # a full magazine out of what was in the pockets
+expect reserve 25
+
 # ---- others still shoot back ----
-give fists
+nojob
+wait 30
 warp -20 0 90
+give fists
 alone 40
 set heat 0
 set armor 0
