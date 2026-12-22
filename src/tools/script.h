@@ -33,6 +33,6 @@ std::string state();
 std::string quote(const std::string &s);  // as JSON
 bool perform(const std::string &file);    // runs the lines; false when one failed
 
-bool png(const std::string &file, int w, int h, const uint8_t *rgba, bool upsideDown);  // written without alpha
+bool png(const std::string &file, int w, int h, const uint8_t *rgba, bool upsideDown, bool alpha = false);
 bool wav(const std::string &file, int rate, const std::vector<float> &stereo);
 }  // namespace tools

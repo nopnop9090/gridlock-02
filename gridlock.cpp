@@ -74036,8 +74036,7 @@ struct Window {
     }
   }
   // The picture in the task bar or the Dock: a cab-yellow plate with the name on it.
-  static void icon() {
-    const int N = 512;
+  static CGContextRef plate(int N) {  // N: 512
     CGContextRef g = CGBitmapContextCreateRGBA(nullptr, N, N);
     Paint p{g, (float)N, (float)N};
     const CGRect r = CGRectMake(50, 50, 412, 412);
@@ -74055,7 +74054,11 @@ struct Window {
     p.text("LOCK", F_IMPACT, 196, 256, 218, 0x14131a, 344);
     p.disc(0xe5361f, 386, 122, 84, 76);
     p.text("'02", F_MARK, 134, 382, 124, 0xffffff, 136, 0, 0x14131a, 13, .12f);
-    app::icon(CGBitmapContextGetData(g), N);
+    return g;
+  }
+  static void icon() {
+    CGContextRef g = plate(512);
+    app::icon(CGBitmapContextGetData(g), 512);
     CGContextRelease(g);
   }
   // Hands everything that has happened since the last picture to the game.
@@ -74347,6 +74350,12 @@ struct Bench {
       const Str f = a.str(0);
       if (GLenum e = glGetError()) fprintf(stderr, "OpenGL reports %x before %s\n", e, f.c_str());
       return a.bad || tools::png(opt.out + "/" + f + ".png", opt.w, opt.h, look().data(), true) ? "" : "the picture cannot be written";
+    });
+    on("icon", [this](const Args &) -> Str {  // the program's own picture, for cmake/gridlock.ico
+      CGContextRef g = Window::plate(512);
+      const bool ok = tools::png(opt.out + "/icon.png", 512, 512, CGBitmapContextGetData(g), false, true);
+      CGContextRelease(g);
+      return ok ? "" : "the picture cannot be written";
     });
     tools::variable("cash", [](double v) { hero.cash = (long)v; });
     tools::variable("health", [](double v) { hero.hp = sat((float)v); });

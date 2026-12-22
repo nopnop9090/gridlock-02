@@ -148,14 +148,15 @@ bool perform(const std::string &file) {
   return true;
 }
 
-bool png(const std::string &file, int w, int h, const uint8_t *px, bool flip) {
-  std::vector<uint8_t> q((size_t)w * h * 3);
+bool png(const std::string &file, int w, int h, const uint8_t *px, bool flip, bool alpha) {
+  const int n = alpha ? 4 : 3;
+  std::vector<uint8_t> q((size_t)w * h * n);
   for (int y = 0; y < h; y++) {
     const uint8_t *s = px + (size_t)(flip ? h - 1 - y : y) * w * 4;
-    for (int x = 0; x < w; x++) memcpy(&q[((size_t)y * w + x) * 3], s + (size_t)x * 4, 3);
+    for (int x = 0; x < w; x++) memcpy(&q[((size_t)y * w + x) * n], s + (size_t)x * 4, (size_t)n);
   }
   std::string o;
-  stbi_write_png_to_func([](void *to, void *d, int n) { ((std::string *)to)->append((const char *)d, (size_t)n); }, &o, w, h, 3, q.data(), w * 3);
+  stbi_write_png_to_func([](void *to, void *d, int k) { ((std::string *)to)->append((const char *)d, (size_t)k); }, &o, w, h, n, q.data(), w * n);
   return !o.empty() && save(file, o);
 }
 bool wav(const std::string &file, int rate, const std::vector<float> &s) {
