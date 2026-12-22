@@ -74400,7 +74400,7 @@ struct Bench {
   // How long pictures of a ride take, with the graphics waited for.
   void bench() {
     game.in.hit[K_OK] = true;
-    steps(60, true);
+    steps(60, false);
     struct Leg {
       const char *name;
       float hour, rain;
@@ -74411,7 +74411,8 @@ struct Bench {
       steps(SETTLE, true);
       held.set(26, true, game.in);
       std::vector<double> sim, all;
-      for (int i = 0; i < 240; i++) {
+      const double from = sys::now();
+      for (int i = 0; i < 240 && (i < 10 || sys::now() - from < 15); i++) {
         const double a = sys::now();
         view = game.advance(STEP, true);
         game.mix();
@@ -74424,8 +74425,9 @@ struct Bench {
       held.set(26, false, game.in);
       std::sort(sim.begin(), sim.end());
       std::sort(all.begin(), all.end());
-      printf("%-16s %dx%d  world %.2f ms (worst of 100: %.2f)  whole picture %.2f ms (worst of 100: %.2f)\n", l.name, opt.w, opt.h, sim[120], sim[237],
-             all[120], all[237]);
+      const size_t mid = all.size() / 2, bad = all.size() * 98 / 100;
+      printf("%-16s %dx%d, %d pictures  world %.2f ms (one in fifty over %.2f)  with the picture %.2f ms (%.2f)\n", l.name, opt.w, opt.h, (int)all.size(),
+             sim[mid], sim[bad], all[mid], all[bad]);
     }
     fflush(stdout);
   }
