@@ -28,6 +28,15 @@ void mixSnap(Snap &o, const Snap &a, const Snap &b, float t) {
   o.veh = n.veh;
   o.item = n.item;
   o.aim = lerp(a.aim, b.aim, t);
+  o.arm = n.arm;
+  if ((a.item & ITEM_WEAPON) == (b.item & ITEM_WEAPON) && len(a.arm.dir) > .5f && len(b.arm.dir) > .5f) {
+    o.arm.dir = norm(lerp(a.arm.dir, b.arm.dir, t));
+    o.arm.up = norm(lerp(a.arm.up, b.arm.up, t));
+    if (a.arm.reload >= 0 && b.arm.reload >= 0) o.arm.reload = lerp(a.arm.reload, b.arm.reload, t);
+    o.arm.turn = lerpAng(a.arm.turn, b.arm.turn, t);
+    o.arm.work = lerp(a.arm.work, b.arm.work, t);
+    o.arm.glow = lerp(a.arm.glow, b.arm.glow, t);
+  }
   for (int i = 0; i < NPC_ALL; i++) {
     const NpcS &x = a.npc[i], &y = b.npc[i];
     NpcS &z = o.npc[i];

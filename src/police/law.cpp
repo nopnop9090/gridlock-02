@@ -122,7 +122,7 @@ void Police::hear() {
         vec3 d = heli.p - e.p;
         float t = dot(d, player.aimDir);
         if (t > 0 && len(d - player.aimDir * t) < 2.6f) {
-          heli.hp -= hero.weapon == WP_SMG ? .035f : .07f;
+          heli.hp -= std::min(.5f, WEAPON[hero.weapon].damage * WEAPON[hero.weapon].pellets * .18f);
           fx.sparks(heli.p, player.aimDir * -2.f, 4);
           snd.play(SX_RICO, .3f);
           crime(.2f, 4, e.p, true);
@@ -156,7 +156,7 @@ void Police::hear() {
 
 void Police::watch(float dt) {
   for (float &t : crimeT) t = std::max(0.f, t - dt);
-  armed = hero.weapon >= WP_PISTOL && player.aiming ? std::max(armed, 4.f) : std::max(0.f, armed - dt);
+  armed = isGun(hero.weapon) && player.aiming ? std::max(armed, 4.f) : std::max(0.f, armed - dt);
   fought = std::max(0.f, fought - dt);
   talkT -= dt;
   for (size_t i = 0; i < calls.size();)
@@ -632,7 +632,7 @@ void Police::drive(int i, float dt) {
                                           : Pilot::BEHIND;
     m.still = 0;
     // whoever sits beside the driver shoots from the window
-    if (m.crew > 1 && m.weapon >= WP_PISTOL && st >= 3 && d < 24 && (m.fire -= dt) <= 0 && shooters < st - 1 && !hero.dead && hero.mode != PM_RAGDOLL) {
+    if (m.crew > 1 && isGun(m.weapon) && st >= 3 && d < 24 && (m.fire -= dt) <= 0 && shooters < st - 1 && !hero.dead && hero.mode != PM_RAGDOLL) {
       shooters++;
       const bool tyre = st >= 4 && m.law;
       float s = c.local(hero.p).z > 0 ? 1.f : -1.f;

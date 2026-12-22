@@ -69,10 +69,10 @@ bool Player::pick(vec3 o, vec3 d, float range, float cone, int &npc, int &car) c
 }
 
 void Player::arms(const Input &in, float dt) {
-  for (int k = 0; k < WP_N; k++)
-    if (in.hit[K_1 + k] && hero.has[k] && hero.weapon != k) {
-      hero.weapon = k;
-      snd.play(k >= WP_PISTOL ? SX_RELOAD : SX_CATCH, .5f);
+  for (int k = 0; k < WC_N; k++)
+    if (in.hit[K_1 + k]) {
+      const int w = arsenal.inClass((WeaponClass)k, hero.weapon);
+      if (w >= 0 && w != hero.weapon) hero.weapon = w, snd.play(isGun(w) ? SX_RELOAD : SX_CATCH, .5f);
     }
   fireT -= dt;
   holdT = std::max(0.f, holdT - dt);
@@ -119,7 +119,7 @@ void Player::arms(const Input &in, float dt) {
   hero.aim = aimW;
   if (!gunOut() && aiming && lockNpc < 0 && !mouse && !q) aiming = false;
   if (fire && free && fireT <= 0) {
-    if (hero.ammo[hero.weapon] <= 0) {
+    if (arsenal.rounds(hero.weapon) <= 0) {
       snd.play(SX_CLICK, .5f);
       fireT = .35f;
     } else
@@ -223,7 +223,7 @@ void Player::blow() {  // the moment a fist, boot or bat arrives
 
 void Player::shoot() {
   bool smg = hero.weapon == WP_SMG;
-  hero.ammo[hero.weapon]--;
+  if (hero.mag[hero.weapon] > 0) hero.mag[hero.weapon]--; else hero.ammo[hero.weapon]--;
   fireT = smg ? .085f : .20f;
   holdT = 1.1f;
   kick = 1;

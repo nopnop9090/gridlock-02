@@ -428,8 +428,7 @@ void Places::take(int kind) {
   int w = kind == PU_BAT ? WP_BAT : kind == PU_PISTOL ? WP_PISTOL : kind == PU_SMG ? WP_SMG : 0;
   if (w) {
     if (!hero.has[w]) hero.weapon = w;
-    hero.has[w] = true;
-    hero.ammo[w] = std::min(400, hero.ammo[w] + (w == WP_BAT ? 1 : w == WP_PISTOL ? 34 : 90));
+    arsenal.give(w, false);
     snd.play(SX_RELOAD, .7f);
   }
 }
