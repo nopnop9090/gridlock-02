@@ -1,5 +1,7 @@
 // GRIDLOCK '02 - numbers, vectors, quaternions, matrices, noise
 #pragma once
+#include <bitset>
+#include <cstdint>
 #include <cmath>
 #include <initializer_list>
 
@@ -143,3 +145,5 @@ mat4 mPersp(float fovy, float asp, float n, float f);
 mat4 mOrtho(float l, float r_, float b, float t, float n, float f);
 mat4 mLook(vec3 e, vec3 c, vec3 up);
 mat4 mInv(const mat4 &a);
+
+inline int bitCount(uint64_t x) { return (int)std::bitset<64>(x).count(); }

@@ -432,8 +432,8 @@ void Missions::tricks(float dt) {
     beaten |= 1u << cnt;
     long p = first ? d.pay : d.pay / 4;
     places.pay(p);
-    gDash.say("SPOT CLEARED", fmt("%s  %d/%d  $%s", d.name, __builtin_popcount(beaten), SPOT_N, commas(p).c_str()), 0xff8ad0, 4);
-    if (first && __builtin_popcount(beaten) == SPOT_N) places.pay(5000, "Every spot in two states");
+    gDash.say("SPOT CLEARED", fmt("%s  %d/%d  $%s", d.name, bitCount(beaten), SPOT_N, commas(p).c_str()), 0xff8ad0, 4);
+    if (first && bitCount(beaten) == SPOT_N) places.pay(5000, "Every spot in two states");
     snd.play(SX_CHEER, .8f);
     quit("");
   } else if (len(flat(hero.p - d.p)) > d.r)

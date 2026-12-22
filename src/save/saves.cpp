@@ -161,7 +161,7 @@ void Saves::quit() {
 std::string Saves::line(const SaveData &d) {
   int m = 0;
   while (m < DEF_N && d.jobs >> m & 1) m++;
-  const int s = (int)d.secs, n = __builtin_popcountll(d.jobs);
+  const int s = (int)d.secs, n = bitCount(d.jobs);
   return (m == DEF_N ? std::string("All jobs done") : fmt("Job %d of %d: ", n + 1, DEF_N) + DEF[m].name) + ",  $" + commas(d.cash) +
          (s < 3600 ? fmt(",  %d min", std::max(1, s / 60)) : fmt(",  %d h %d min", s / 3600, s / 60 % 60));
 }

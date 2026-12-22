@@ -585,8 +585,8 @@ void Front::credits(float t) {
   auto left = [&](const char *n, int a, int b) { row(n, a >= b ? "all of them!" : fmt("%d of %d", a, b)); };
   left("Lost tapes", places.tapes, TAPE_N);
   left("Stunt jumps", places.jumps, JUMP_N);
-  left("Skate spots", __builtin_popcount(missions.beaten), SPOT_N);
-  left("Street races", __builtin_popcount(missions.raced), RACE_N);
+  left("Skate spots", bitCount(missions.beaten), SPOT_N);
+  left("Street races", bitCount(missions.raced), RACE_N);
   left("Murray's Motors", missions.bought, STOCK_N);
   if (!missions.wanted.empty()) left("Adoption list", LIST_N - (int)missions.wanted.size(), LIST_N);
   gap();
