@@ -90,5 +90,5 @@ Must hold for GCC, Clang, MinGW-w64 and MSVC: no compiler extensions, no string 
 
 `gridlock --script tests/scripts/smoke.txt --out out --mute` plays the game without anybody at the keys: even steps, the same pictures every time, and `state` lines
 with position, vehicle, health and so on as JSON. `tests/scripts/golden.txt` takes pictures all over the map; run it before and after a change that should
-not be seen, and compare the files. For bit-equal pictures between two builds compile both with `-ffp-contract=off`. `--bench` measures time per picture.
+not be seen, and compare the files. (The small SAVED label under the health bar may differ by a shade: it follows the thread that writes the file.) For bit-equal pictures between two builds compile both with `-ffp-contract=off`. `--bench` measures time per picture.
 New commands and state fields can be added by any module before the script runs: `tools::command`, `tools::variable`, `tools::report` in `src/tools/script.h`.
