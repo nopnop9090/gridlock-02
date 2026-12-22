@@ -198,6 +198,13 @@ void Bench::learn() {
     fflush(stdout);
     return "";
   });
+  on("nojob", [](const Args &) -> Str {  // drops the job the story starts with, so that the police may care and nothing interferes
+    missions.clean();
+    missions.cur = -1;
+    missions.story = false;
+    missions.restT = 1e9f;
+    return "";
+  });
   on("car", [this](const Args &a) -> Str {  // car <number or part of the name>: puts him at the wheel of a new one where he stands
     const Str n = a.str(0);
     int k = -1;

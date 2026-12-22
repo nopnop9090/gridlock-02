@@ -2,6 +2,8 @@
 # The run stops at the first "expect" that does not hold. Money, rank and shops are not tried here.
 wait 60
 play
+wait 300               # the story's first job begins a few seconds in
+nojob
 hour 12
 warp -20 0 90
 wait 10
@@ -323,4 +325,17 @@ upgrade pistol mag
 ammo
 expect name pistol
 expect mag > 12
+
+# ---- others still shoot back ----
+give fists
+warp -20 0 90
+alone 40
+set heat 0
+set armor 0
+set health 1
+folk 10 0 2            # thugs with pistols and a shotgun
+folk 12 3 2
+folk 12 -3 8
+wait 200
+expect health < 1
 quit
