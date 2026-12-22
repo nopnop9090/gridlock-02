@@ -247,7 +247,7 @@ void Atmosphere::walls() {
     int left = 1 + q.i(6), link = -1;
     life.net.near(mid, C * .5f, [&](int i) {
       const auto &l = life.net.link[i];
-      if (l.kind == WalkNet::SIDE && l.len > 8 && left-- >= 0) link = i;
+      if ((l.kind == WalkNet::SIDE || l.kind == WalkNet::TOWN) && l.len > 8 && left-- >= 0) link = i;
     });
     if (link < 0) continue;
     const auto &l = life.net.link[link];

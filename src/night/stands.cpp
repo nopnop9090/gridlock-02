@@ -185,7 +185,7 @@ bool Stands::find(vec3 want, vec3 &p, float &yaw) {
   // across the river there are no blocks to measure from: along the pavements people walk on, looking at the road, with room to pass
   life.net.near(want, 90, [&](int i) {
     const auto &l = life.net.link[i];
-    if (l.kind != WalkNet::SIDE) return;
+    if (l.kind != WalkNet::SIDE && l.kind != WalkNet::TOWN) return;
     for (float u = 2; u < l.len - 2; u += 1.5f)
       for (float s : {-1.f, 1.f}) {  // s: where the road is
         const vec3 road = WalkNet::side(l.d) * s, o = onLand(l.p + l.d * u + vec3{0, .5f, 0});

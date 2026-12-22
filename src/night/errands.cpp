@@ -104,7 +104,7 @@ bool Errands::spot(vec3 &q, float &yaw, bool road, float lo, float hi) {
       int pick = -1, n = 0;
       life.net.near(mid, 40, [&](int i) {
         const auto &l = life.net.link[i];
-        if (l.kind == WalkNet::SIDE && l.len > 10 && r.i(++n) == 0) pick = i;
+        if ((l.kind == WalkNet::SIDE || l.kind == WalkNet::TOWN) && l.len > 10 && r.i(++n) == 0) pick = i;
       });
       if (pick < 0) continue;
       const auto &l = life.net.link[pick];
