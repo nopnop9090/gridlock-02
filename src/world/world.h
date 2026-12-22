@@ -111,7 +111,12 @@ struct World {
   float sight(vec3 o, vec3 d, float maxT, bool all = false) const;
   bool clear(vec3 a, vec3 b) const;
 
+  // ---- solids that come and go while the game runs: barricades, a fallen tree ----
+  int addSolid(const Solid &s);  // returns its index, valid until dropSolid
+  void dropSolid(int i);
+
   // ---- props ----
+  void mendProp(int i);  // stands again as if nothing had happened
   void breakProp(int i);
   static void place(const Kit &k, const Prop &q, std::vector<Solid> &so, std::vector<Rail> &ra,
                     std::vector<Emitter> *em);

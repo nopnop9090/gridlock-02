@@ -1,4 +1,5 @@
 // GRIDLOCK '02 - traffic: what is drawn, signals
+#include "destruction/fixtures.h"
 #include "traffic/drawing.h"
 
 #include <algorithm>
@@ -174,7 +175,7 @@ void Traffic::drawSignals(MB &b, vec3 eye) {
     if (D > 330 || signalArt.head[id].empty()) continue;
     for (auto &h : signalArt.head[id]) {
       const vec3 d = h.p - eye;
-      if (dot(d, h.n) > 0) continue;
+      if (dot(d, h.n) > 0 || fixtures.dead(h.p, gTime)) continue;
       const Signal s = gMap.light((int)id, h.phase, gTime);
       const mat4 X = mAt(h.p, atan2f(h.n.z, h.n.x));
       if (h.walk) {

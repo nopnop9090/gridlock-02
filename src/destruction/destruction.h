@@ -18,12 +18,14 @@ struct Destruction {
   // A bullet or blow that ended on the city (not on a car or somebody). sol: index into W.sol or -1. force: 1 is a pistol bullet, 10 a sledge hammer
   void hit(vec3 at, vec3 dir, float force, int sol, int by);
   void blast(vec3 p, float radius, float power, int by);
+  void flew(vec3 o, vec3 d, float t);                      // any bullet that went from o along d for t metres: street lamps can be shot out
   void mend();  // the city is repaired: everything back as it was
   int build(int kind, vec3 p, float yaw);                  // a WorkKind on the ground at p; returns its number or -1. Gone again at mend()
   bool surface(vec3 o, vec3 d, float range, SkinHit &h);   // the visible surface of the houses, streets and props along a ray, with its material
   void crash(vec3 at, vec3 v, float speed, int by);        // a car has run into the city at `at`
 
  private:
+  float tidyUntil = -1;
   void falling(float dt);
 };
 inline Destruction wreckage;

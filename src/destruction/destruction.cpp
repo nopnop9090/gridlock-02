@@ -19,8 +19,10 @@
 #include "../world/props.h"
 #include "../world/world.h"
 #include "damage.h"
+#include "fixtures.h"
 #include "rubble.h"
 #include "skin.h"
+#include "works.h"
 
 namespace {
 Rng dice{90210};
@@ -72,6 +74,8 @@ void shatter(const Pane &q, vec3 at, vec3 dir, float force, bool whole, bool ric
 void Destruction::init() {
   damageField.init();
   rubble.init();
+  works.init();
+  fixtures.init();
   using tools::Args;
   auto num = [](const char *n, float (*f)()) { tools::report(n, [f] { return fmt("%g", (double)f()); }); };
   tools::command("blast", [](const Args &a) -> std::string {  // blast x y z radius power: y may be ~h for h above the ground
@@ -92,11 +96,24 @@ void Destruction::init() {
     printf("hit: solid at %.3f m, surface at %.3f m, material %d, glass %d, normal %.2f %.2f %.2f\n", u, s ? h.t : -1.f, h.mat, (int)h.glass, h.n.x, h.n.y, h.n.z);
     return "";
   });
+  tools::command("build", [](const Args &a) -> std::string {  // build kind x z [degrees]: a barricade, crates ... by its number or name
+    static const char *name[WK_N] = {"barricade", "crates", "sandbags", "jersey", "fence", "tent", "tower", "barrels", "propane", "truck", "ambulance", "checkpoint"};
+    const std::string n = a.str(0);
+    const float x = (float)a.num(1), z = (float)a.num(2), yaw = (float)a.num(3, 0);
+    if (a.bad) return "";
+    int k = -1;
+    for (int i = 0; i < WK_N; i++)
+      if (n == name[i] || n == std::to_string(i)) k = i;
+    if (k < 0) return "no such thing to build";
+    return wreckage.build(k, {x, W.ground(x, z, 3).y, z}, yaw * PI / 180) < 0 ? "no room for it" : "";
+  });
   tools::command("mend", [](const Args &) -> std::string {
     wreckage.mend();
     return "";
   });
   num("holes", [] { return (float)damageField.count; });
+  num("parts", [] { return (float)works.alive; });
+  num("fallen", [] { return (float)fixtures.loss.size(); });
   num("rubble", [] { return (float)rubble.live; });
   num("rubble_awake", [] { return (float)rubble.awake; });
 }
@@ -113,9 +130,22 @@ bool Destruction::surface(vec3 o, vec3 d, float range, SkinHit &h) {
 }
 
 void Destruction::hit(vec3 at, vec3 dir, float force, int sol, int by) {
-  (void)by;
   SkinHit h;
-  const bool found = surface(at - dir * .7f, dir, 1.6f, h);
+  bool found;
+  if (const int part = works.owner(sol); part >= 0) {
+    static const int mat[STU_N] = {M_BRICK, M_STONE, M_SHOPWIN, M_METAL, M_WOOD, M_ASPHALT, M_GRASS, M_CLOTH, M_CLOTH};
+    h.mat = mat[Works::KIND[works.part[part].kind].stuff];
+    if (h.mat != M_CLOTH && works.face(part, at - dir * .7f, dir, h.p, h.n)) damageField.chip(h, .030f * powf(std::max(.2f, force), .3f), .02f);
+    works.hurt(part, at, dir, force, by);
+    return;
+  }
+  if (const int prop = sol >= 0 && sol < (int)W.sol.size() ? W.sol[sol].prop : -1; prop >= 0) {
+    found = fixtures.surface(prop, at - dir * .9f, dir, 2.2f, h);
+    if (found && !h.glass && stuffOf(h.mat, h.par) == STU_METAL) damageField.chip(h, .016f * powf(std::max(.2f, force), .45f), .01f);
+    fixtures.hit(prop, found ? h.p : at, dir, force, by);
+    if (!h.glass) return;
+  } else
+    found = surface(at - dir * .7f, dir, 1.6f, h);
   if (!found) {
     h.p = at;
     h.n = -dir;
@@ -154,7 +184,6 @@ void Destruction::hit(vec3 at, vec3 dir, float force, int sol, int by) {
 }
 
 void Destruction::blast(vec3 p, float radius, float power, int by) {
-  (void)by;
   // the walls and the road around: feel for them in all directions, one hole for each plane that is met, where it is nearest
   struct Plane {
     SkinHit h;
@@ -239,11 +268,14 @@ void Destruction::blast(vec3 p, float radius, float power, int by) {
       part++;
   }
   rubble.push(p, radius * 1.3f, power);
+  works.blast(p, radius, power, by);
+  fixtures.blast(p, radius, power, by);
 }
 
 void Destruction::crash(vec3 at, vec3 v, float speed, int by) {
   (void)by;
   const vec3 f = norm(flat(v));
+  fixtures.shaken(at, speed);
   SkinHit h;
   bool any = false;
   for (float y : {0.f, .5f, .95f}) {  // from the bumper up to the bonnet
@@ -271,7 +303,8 @@ void Destruction::crash(vec3 at, vec3 v, float speed, int by) {
   noiseAt(sound(st), h.p, sat(.25f + R), 1);
 }
 
-int Destruction::build(int, vec3, float) { return -1; }
+int Destruction::build(int kind, vec3 p, float yaw) { return kind < 0 || kind >= WK_N ? -1 : works.put(kind, p, yaw, true); }
+void Destruction::flew(vec3 o, vec3 d, float t) { fixtures.flew(o, d, t); }
 
 void Destruction::falling(float) {
   for (size_t i = 0; i < drips.size();) {
@@ -315,13 +348,23 @@ void Destruction::step(float dt) {
       crash(e.p, len(flat(c.v)) > 2 && dot(c.v, to) > 0 ? c.v : to, e.mag, e.by);
     }
   falling(dt);
+  works.step(dt);
+  fixtures.step(dt);
   rubble.step(dt);
   static int n = 0;
-  if (++n % 240 == 0) damageField.forget(hero.p, night.on() ? 900.f : 240.f, night.on() ? 1e9f : 240.f);
+  const vec3 eye = hero.p + vec3{0, 1.6f, 0}, fwd = norm(flat(hero.look));
+  if (++n % 24 == 0) {
+    works.places(eye, fwd);
+    fixtures.tidy(eye, fwd);
+    if (gTime < tidyUntil) rubble.vanish(eye, fwd, gTime > tidyUntil - 4);
+  }
+  if (n % 240 == 0) damageField.forget(hero.p, night.on() ? 900.f : 240.f, night.on() ? 1e9f : 240.f);
 }
 
 void Destruction::draw(MB &, const Snap &s, const View &v) {
   rubble.draw(s, v);
+  works.draw(s, v);
+  fixtures.draw(s, v);
   damageField.upload(v.eye, s.t);
 }
 
@@ -329,4 +372,7 @@ void Destruction::mend() {
   damageField.mendAll(.5f);
   drips.clear();
   hazes.clear();
+  works.mend();
+  fixtures.mend();
+  tidyUntil = gTime + 30;
 }
