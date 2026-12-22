@@ -7,7 +7,7 @@
 #include "../audio/synth.h"
 #include "../core/keys.h"
 #include "../game/snapshot.h"
-#include "../people/life.h"
+#include "../people/life_crowd.h"
 #include "../physics/debris.h"
 #include "../physics/impulses.h"
 #include "../render/fx.h"
