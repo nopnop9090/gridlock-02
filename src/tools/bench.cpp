@@ -1,0 +1,292 @@
+// GRIDLOCK '02 - the game played from a script, for tests
+#include "tools/bench.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "platform/app.h"
+#include "platform/gl.h"
+#include "platform/paint.h"
+#include "platform/system.h"
+#include "tools/script.h"
+#include "core/math.h"
+#include "core/random.h"
+#include "core/keys.h"
+#include "render/gpu_mesh.h"
+#include "render/view.h"
+#include "render/renderer.h"
+#include "render/renderer_frame.h"
+#include "world/world.h"
+#include "vehicles/specs.h"
+#include "vehicles/vehicle.h"
+#include "vehicles/garage.h"
+#include "game/snapshot.h"
+#include "audio/radio.h"
+#include "audio/mixer.h"
+#include "audio/audio.h"
+#include "people/life.h"
+#include "people/life_crowd.h"
+#include "player/player.h"
+#include "player/player_step.h"
+#include "player/chase_cam.h"
+#include "player/mode_cam.h"
+#include "places/beacons.h"
+#include "missions/missions.h"
+#include "save/saves.h"
+#include "game/game.h"
+#include "game/window.h"
+
+void Bench::step(bool draw) {
+  view = game.advance(STEP, true);
+  game.mix();
+  if (!opt.mute) {
+    float l[735], r[735];
+    snd.Mixer::render(l, r, 735);
+    for (int i = 0; i < 735; i++) {
+      tape.push_back(l[i]);
+      tape.push_back(r[i]);
+    }
+  }
+  warm = draw ? warm + 1 : 0;
+  if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
+}
+
+std::string Bench::steps(double n, bool draw) {
+  if (!(n >= 0 && n < 1e6)) return "how many?";
+  for (int i = 0; i < (int)n; i++) step(draw);
+  return "";
+}
+
+std::vector<uint8_t> Bench::look() {
+  std::vector<uint8_t> px((size_t)opt.w * opt.h * 4);
+  glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  glReadPixels(0, 0, opt.w, opt.h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+  return px;
+}
+
+int Bench::source(const std::string &s) {  // a key's name to its place, or -1
+  static const std::pair<const char *, int> k[] = {{"UP", 82},    {"DOWN", 81}, {"LEFT", 80},         {"RIGHT", 79},       {"SPACE", 44},
+                                                   {"RETURN", 40}, {"ENTER", 40}, {"ESC", 41},         {"TAB", 43},         {"SHIFT", SRC_SHIFT},
+                                                   {"CTRL", SRC_CTRL}, {"LMB", SRC_LEFT}, {"RMB", SRC_RIGHT}, {"0", 39}};
+  for (auto &q : k)
+    if (s == q.first) return q.second;
+  if (s.size() != 1) return -1;
+  const char c = (char)toupper(s[0]);
+  return c >= 'A' && c <= 'Z' ? c - 'A' + 4 : c >= '1' && c <= '9' ? c - '1' + 30 : -1;
+}
+
+void Bench::warp(float x, float z, float yaw) {
+  vec3 p{x, 0, z};
+  W.stream(p, {0, 0, 0}, true);
+  p.y = 1000;
+  p = onLand(p);
+  if (p.y > 30) p = onLand({x, 3, z});  // the street, not the roof
+  W.stream(p, {0, 0, 0}, true);
+  player.toFoot(Player::freeNear(p, p.y + .5f), yaw);
+  player.board = true;
+  mcam.yaw = cam.yaw = yaw;
+  mcam.pitch = 0;
+}
+
+void Bench::learn() {
+  using tools::Args;
+  typedef std::string Str;
+  auto on = [](const char *n, std::function<Str(const Args &)> f) { tools::command(n, std::move(f)); };
+  on("play", [this](const Args &) -> Str {
+    for (int i = 0; i < 10 && game.mode == Game::TITLE; i++) {
+      game.in.hit[K_OK] = true;
+      step(false);
+    }
+    return game.mode == Game::PLAY ? "" : "the title does not go away";
+  });
+  on("wait", [this](const Args &a) { return steps(a.num(0), false); });
+  on("run", [this](const Args &a) { return steps(a.num(0), true); });
+  on("key", [this](const Args &a) -> Str {
+    const int s = source(a.str(0));
+    const Str how = a.str(1, "tap");
+    if (s < 0) return "no such key";
+    if (how == "up" || how == "down") {
+      held.set(s, how == "down", game.in);
+      return "";
+    }
+    if (how != "tap") return "up, down or tap";
+    held.set(s, true, game.in);
+    steps(2, false);
+    held.set(s, false, game.in);
+    steps(1, false);
+    return "";
+  });
+  on("mouse", [](const Args &a) -> Str {
+    game.in.mx += (float)a.num(0);
+    game.in.my += (float)a.num(1);
+    return "";
+  });
+  on("hour", [](const Args &a) -> Str {
+    gEnv.hour = fmodf((float)a.num(0) + 48, 24.f);
+    return "";
+  });
+  on("rain", [](const Args &a) -> Str {
+    gEnv.rain = gEnv.wet = sat((float)a.num(0));
+    return "";
+  });
+  on("warp", [](const Args &a) -> Str {
+    const float x = (float)a.num(0), z = (float)a.num(1), yaw = (float)a.num(2, 0);
+    if (!a.bad) warp(x, z, yaw * PI / 180);
+    return "";
+  });
+  on("car", [this](const Args &a) -> Str {  // car <number or part of the name>: puts him at the wheel of a new one where he stands
+    const Str n = a.str(0);
+    int k = -1;
+    if (!n.empty() && isdigit((uint8_t)n[0])) k = atoi(n.c_str());
+    auto low = [](Str s) {
+      for (char &c : s) c = (char)tolower(c);
+      return s;
+    };
+    for (int i = 0; i < VK_N && k < 0; i++)
+      if (low(VEH[i].name).find(low(n)) != Str::npos) k = i;
+    if (k < 0 || k >= VK_N) return "no such vehicle";
+    const int i = cars.spawn(k, hero.p, hero.yaw);
+    if (i < 0) return "no room for another vehicle";
+    player.enter(i);
+    steps(60, false);
+    return "";
+  });
+  on("shot", [this](const Args &a) -> Str {
+    while (warm < SETTLE) {
+      R.lastEye = {1e9f, 0, 0};  // as after a cut: the eye is used to the light at once
+      step(true);
+    }
+    const Str f = a.str(0);
+    if (GLenum e = glGetError()) fprintf(stderr, "OpenGL reports %x before %s\n", e, f.c_str());
+    return a.bad || tools::png(opt.out + "/" + f + ".png", opt.w, opt.h, look().data(), true) ? "" : "the picture cannot be written";
+  });
+  on("icon", [this](const Args &) -> Str {  // the program's own picture, for cmake/gridlock.ico
+    CGContextRef g = Window::plate(512);
+    const bool ok = tools::png(opt.out + "/icon.png", 512, 512, CGBitmapContextGetData(g), false, true);
+    CGContextRelease(g);
+    return ok ? "" : "the picture cannot be written";
+  });
+  tools::variable("cash", [](double v) { hero.cash = (long)v; });
+  tools::variable("health", [](double v) { hero.hp = sat((float)v); });
+  tools::variable("armor", [](double v) { hero.armor = sat((float)v); });
+  tools::variable("heat", [](double v) { hero.heat = clampf((float)v, 0, 5); });
+  tools::variable("rate", [](double v) { gEnv.rate = (float)v; });
+  tools::variable("fog", [](double v) { gEnv.fog = sat((float)v); });
+  tools::variable("weapon", [](double v) {
+    const int w = std::max(0, std::min(WP_N - 1, (int)v));
+    hero.has[w] = true;
+    hero.ammo[w] = std::max(hero.ammo[w], 100);
+    hero.weapon = w;
+  });
+  auto num = [](const char *n, std::function<double()> f) { tools::report(n, [f] { return fmt("%.6g", f()); }); };
+  tools::report("game", [] {
+    static const char *n[] = {"title", "play", "replay", "pause"};
+    return tools::quote(n[game.mode]);
+  });
+  tools::report("mode", [] {
+    static const char *n[] = {"foot", "board"};
+    return tools::quote(hero.mode < 2 ? n[hero.mode] : hero.mode == PM_CAR ? "car" : hero.mode == PM_BIKE ? "bike" : hero.mode == PM_RAGDOLL ? "ragdoll" : "other");
+  });
+  tools::report("pos", [] { return fmt("[%.3f,%.3f,%.3f]", hero.p.x, hero.p.y, hero.p.z); });
+  num("yaw", [] { return hero.yaw * 180 / PI; });
+  num("speed", [] { return len(hero.v); });
+  num("health", [] { return hero.hp; });
+  num("armor", [] { return hero.armor; });
+  tools::report("dead", [] { return std::string(hero.dead ? "true" : "false"); });
+  num("money", [] { return (double)hero.cash; });
+  num("wanted", [] { return hero.stars(); });
+  num("weapon", [] { return hero.weapon; });
+  num("ammo", [] { return hero.ammo[hero.weapon]; });
+  tools::report("veh", [] { return hero.veh < 0 ? std::string("null") : tools::quote(VEH[cars.v[hero.veh].kind].name); });
+  num("hour", [] { return gEnv.hour; });
+  num("rain", [] { return gEnv.rain; });
+  num("mission", [] { return missions.cur; });
+  num("people", [] { return (double)std::count_if(std::begin(life.npc), std::end(life.npc), [](const auto &n) { return n.on; }); });
+  num("cars", [] { return (double)std::count_if(std::begin(cars.v), std::end(cars.v), [](const auto &c) { return c.on; }); });
+  num("time", [] { return gTime; });
+}
+
+// How long pictures of a ride take, with the graphics waited for.
+void Bench::bench() {
+  game.in.hit[K_OK] = true;
+  steps(60, false);
+  struct Leg {
+    const char *name;
+    float hour, rain;
+  };
+  for (const Leg &l : {Leg{"day", 14, 0}, Leg{"night and rain", 22, 1}}) {
+    gEnv.hour = l.hour;
+    gEnv.rain = gEnv.wet = l.rain;
+    steps(SETTLE, true);
+    held.set(26, true, game.in);
+    std::vector<double> sim, all;
+    const double from = sys::now();
+    for (int i = 0; i < 240 && (i < 10 || sys::now() - from < 15); i++) {
+      const double a = sys::now();
+      view = game.advance(STEP, true);
+      game.mix();
+      const double b = sys::now();
+      game.draw(view, STEP, fbo, opt.w, opt.h, 1);
+      glFinish();
+      sim.push_back((b - a) * 1000);
+      all.push_back((sys::now() - a) * 1000);
+    }
+    held.set(26, false, game.in);
+    std::sort(sim.begin(), sim.end());
+    std::sort(all.begin(), all.end());
+    const size_t mid = all.size() / 2, bad = all.size() * 98 / 100;
+    printf("%-16s %dx%d, %d pictures  world %.2f ms (one in fifty over %.2f)  with the picture %.2f ms (%.2f)\n", l.name, opt.w, opt.h, (int)all.size(),
+           sim[mid], sim[bad], all[mid], all[bad]);
+  }
+  fflush(stdout);
+}
+
+int Bench::run(const tools::Options &o) {
+  static Bench b;
+  b.opt = o;
+  sys::console();
+  app::open("Gridlock '02", 64, 64, true);
+  printf("OpenGL %s, %s\n", (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER));
+  b.col = makeTex(o.w, o.h, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  glGenFramebuffers(1, &b.fbo);
+  glBindFramebuffer(GL_FRAMEBUFFER, b.fbo);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, b.col, 0);
+  if (!o.bench) {  // a player who has never been here
+    const std::string dir = o.out + "/save";
+    sys::remove(dir + "/save.txt");
+    saves.open(dir);
+  }
+  W.steady = true;
+  R.budget = 1e9f;
+  const double t0 = sys::now();
+  game.init([&](float k) {
+    if (o.bench) printf("%4.0f%% after %.2f s\n", k * 100, sys::now() - t0);
+  });
+  game.warm(b.fbo, o.w, o.h, 1);
+  R.budget = 1e9f;
+  game.in = Input();
+  if (!o.mute) {
+    while (!snd.settled()) sys::nap(.01);
+    snd.radio.start(0);
+  }
+  printf("ready after %.1f s\n", sys::now() - t0);
+  fflush(stdout);
+  b.learn();
+  bool ok = true;
+  if (o.bench)
+    b.bench();
+  else
+    ok = tools::perform(o.script);
+  if (!o.mute && !b.tape.empty()) ok = tools::wav(o.out + "/sound.wav", (int)Audio::SR, b.tape) && ok;
+  window.leave();
+  return ok ? 0 : 1;
+}

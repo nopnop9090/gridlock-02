@@ -47,10 +47,30 @@ add_custom_command(OUTPUT ${FONTS_CPP}
   DEPENDS ${GRIDLOCK_FONTS} cmake/embed_fonts.cmake
   COMMENT "Building the typefaces in" VERBATIM)
 
+# ---- shaders, built in ----
+include(cmake/shaders.cmake)
+set(SHADERS_CPP ${CMAKE_CURRENT_BINARY_DIR}/shaders_data.cpp)
+file(GLOB GRIDLOCK_SHADER_FILES CONFIGURE_DEPENDS assets/shaders/*.glsl)
+add_custom_command(OUTPUT ${SHADERS_CPP}
+  COMMAND ${CMAKE_COMMAND} -DOUT=${SHADERS_CPP} -DDIR=${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders -DLIST=${CMAKE_CURRENT_SOURCE_DIR}/cmake/shaders.cmake
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shaders.cmake
+  DEPENDS ${GRIDLOCK_SHADER_FILES} cmake/shaders.cmake cmake/embed_shaders.cmake
+  COMMENT "Building the shaders in" VERBATIM)
+
 # ---- the game ----
-file(GLOB GRIDLOCK_SOURCES CONFIGURE_DEPENDS src/platform/*.cpp src/tools/*.cpp)
-add_executable(gridlock WIN32 gridlock.cpp ${GRIDLOCK_SOURCES} ${FONTS_CPP})
+file(GLOB_RECURSE GRIDLOCK_SOURCES CONFIGURE_DEPENDS src/*.cpp)  # a new file is found by itself
+add_executable(gridlock WIN32 ${GRIDLOCK_SOURCES} ${FONTS_CPP} ${SHADERS_CPP})
 target_include_directories(gridlock PRIVATE src)
+option(GRIDLOCK_PCH "compile the standard headers once for all files" ON)
+if(GRIDLOCK_PCH)
+  target_precompile_headers(gridlock PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/cmake/pch.h>)
+endif()
+option(GRIDLOCK_LTO "optimise across files: a slower build of a slightly faster game" OFF)
+if(GRIDLOCK_LTO)
+  include(CheckIPOSupported)
+  check_ipo_supported()
+  set_property(TARGET gridlock PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
+endif()
 target_link_libraries(gridlock PRIVATE ${GRIDLOCK_SDL})
 find_package(Threads REQUIRED)
 target_link_libraries(gridlock PRIVATE Threads::Threads)
