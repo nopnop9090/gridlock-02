@@ -8,7 +8,7 @@ struct AudioOut {
   SDL_AudioStream *stream = nullptr;
   void (*fill)(void *, float *, float *, int) = nullptr;
   void *self = nullptr;
-  static const int N = 512;
+  static constexpr int N = 512;
   float l[N], r[N], both[2 * N];
 
   static void SDLCALL more(void *me, SDL_AudioStream *s, int need, int) {

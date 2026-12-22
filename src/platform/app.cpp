@@ -92,22 +92,29 @@ static bool wantsFull(const SDL_KeyboardEvent &k) {
   return (k.mod & SDL_KMOD_ALT) && k.scancode == SDL_SCANCODE_RETURN;
 #endif
 }
+static SDL_Keymod held = SDL_KMOD_NONE;  // as of the event being read; the system's own answer may be ahead of it when a picture took long
+static double asked = -1;                  // when a shortcut last wanted to close the window, -1 once a key was let go since
 static bool take(const SDL_Event &s, Event &e) {
   switch (s.type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
       e.what = CLOSE;
-      e.byKey = system(SDL_GetModState());
+      e.byKey = system(held);
+      if (!e.byKey) return true;
+      if (asked >= 0 && sys::now() - asked < 2) return false;  // ALT F4 held a moment too long asks again and again
+      asked = sys::now();
       return true;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
       const SDL_KeyboardEvent &k = s.key;
       const SDL_Scancode c = k.scancode;
+      held = k.mod;
+      if (!k.down) asked = -1;
+      if (asked >= 0) asked = sys::now();
       if (c >= SDL_SCANCODE_LCTRL && c <= SDL_SCANCODE_RGUI) {
-        const SDL_Keymod m = SDL_GetModState();
         e.what = MODS;
-        e.shift = (m & SDL_KMOD_SHIFT) != 0;
-        e.ctrl = (m & SDL_KMOD_CTRL) != 0;
+        e.shift = (held & SDL_KMOD_SHIFT) != 0;
+        e.ctrl = (held & SDL_KMOD_CTRL) != 0;
         return true;
       }
       if (k.down && wantsFull(k)) {
@@ -141,6 +148,7 @@ static bool take(const SDL_Event &s, Event &e) {
       e.dy = s.wheel.y;
       return true;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
+      held = SDL_KMOD_NONE;
       e.what = AWAY;
       return true;
     case SDL_EVENT_KEYMAP_CHANGED:
