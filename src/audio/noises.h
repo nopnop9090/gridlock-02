@@ -29,10 +29,11 @@ struct Noises : Foley {
   }
 
   std::vector<Wave> city(int kind);
+  std::vector<Wave> arms(int kind);  // weapon_sounds.cpp
   void jingle(std::vector<Wave> &out, bool won);
   static float noteHz(int m) { return 440 * powf(2, (m - 69) / 12.f); }
   std::vector<Wave> get(int kind) {
-    std::vector<Wave> o = city(kind);
+    std::vector<Wave> o = kind >= SX_MAGNUM ? arms(kind) : city(kind);
     return o.empty() ? make(kind) : o;
   }
 };

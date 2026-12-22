@@ -49,6 +49,7 @@ void Player::mode(PMode m) {
   hero.mode = m;
   sinceMode = 0;
   deckBuf = 0;
+  disarm();
 }
 
 // ---- changing over from one way of getting about to another -----------------

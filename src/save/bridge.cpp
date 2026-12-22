@@ -7,6 +7,7 @@
 
 #include "core/math.h"
 #include "render/view.h"
+#include "weapons/projectiles.h"
 #include "world/world.h"
 #include "vehicles/specs.h"
 #include "vehicles/vehicle.h"
@@ -191,6 +192,8 @@ void Saves::apply(const SaveData &d) {
   places.rageT = 0;
   places.rageSum = 0;
   police.clear();
+  shots.clear();
+  player.disarm();
   hero.dead = hero.busted = false;
   hero.deadT = hero.heat = hero.aim = 0;
   hero.hp = hero.stamina = 1;

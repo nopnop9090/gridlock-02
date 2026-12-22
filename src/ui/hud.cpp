@@ -1,5 +1,6 @@
 // GRIDLOCK '02 - the HUD: figures, keys, dials
 #include "ui/hud.h"
+#include "weapons/sights.h"
 
 #include <algorithm>
 #include <cctype>
@@ -294,10 +295,8 @@ void Hud::corner(float dt) {
     ink.box(xr - 60.5f, y + 3.5f, 57, 57, 10, C(Ink::CAB), C(0xf09a12), 2.2f, C(Ink::NIGHT));
     ink.icon(WEAPON[hero.weapon].icon, xr - 32, y + 32, 43, C(Ink::NIGHT));
   }
-  if (isGun(hero.weapon)) {
-    int n = arsenal.rounds(hero.weapon);
-    ink.text(FN_STEN, 23, xr - 3, y + 62, C(n > 0 ? 0xffffff : Ink::STOP), fmt("%d", n), 1, ol(2.6f, Ink::NIGHT, 1));
-  }
+  ammoSticker(xr - 3, y + 62);
+  classRow();
   // time and money, on a soft shade that keeps them readable over bright signs
   ink.shade(xr - 196, y - 2, 132, 62, 30, 44, C(Ink::NIGHT, .15f));
   ink.shade(xr - 166, y + 68, 168, hero.heat > .05f ? 56 : 26, 14, 30, C(Ink::NIGHT, .15f));

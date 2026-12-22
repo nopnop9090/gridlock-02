@@ -1,5 +1,6 @@
 // GRIDLOCK '02 - damage, fire, explosions
 #include "physics/damage.h"
+#include "weapons/blast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -271,6 +272,7 @@ void Garage::explode(int i, int by) {
   gEvents.push(EV_EXPLODE, at, 1, i, by);
   fx.explode(at, c.s().mass > 4000 ? 1.6f : 1);
   noiseAt(SX_BOOM, at, 1.2f, debris.r.r(.9f, 1.05f));
+  blastWave(at, 10, c.s().mass > 4000 ? 1.5f : 1, by);
   Rng &q = debris.r;
   if (c.s().cls == VC_CAR) {
     for (int p = 0; p < VP_N; p++)
