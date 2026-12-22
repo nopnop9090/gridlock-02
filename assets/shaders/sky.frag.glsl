@@ -2,7 +2,7 @@ in vec2 q; out vec4 o; uniform mat4 uIVP;
 float dens(vec2 p){ vec2 w=vec2(texture(uNoise,p*.7+.31).g,texture(uNoise,p*.7+.77).g)-.5; return texture(uNoise,p+w*.05).r*.72+texture(uNoise,p*3.1+w*.12+.4).r*.28; }
 // What is up there in zombie time. xy: direction seen from its middle in its own radii, turning slowly; z: how much of the sky it has taken here; w: its rim
 vec4 thing(vec3 d,out vec2 at){ vec3 x=normalize(cross(uIt.xyz,vec3(0,1,0))),y=cross(x,uIt.xyz); at=vec2(dot(d,x),dot(d,y))/uIt.w; if(dot(d,uIt.xyz)<0.) at=vec2(9.); float r=length(at),s=uTime*.013+.55*r; vec2 e=vec2(at.x*cos(s)-at.y*sin(s),at.x*sin(s)+at.y*cos(s));
-  float n=nsl(e*.045+vec2(.31,uTime*.0007),0.)*.62+nsl(e*.13-vec2(uTime*.0011,.2),0.)*.26+nsl(e*.41+.6,0.)*.12,k=r*(1.55-1.35*n); return vec4(e,smoothstep(1.02,.80,k),exp(-(k-1.)*(k-1.)*26.)); }
+  float n=nsl(e*.045+vec2(.31,uTime*.0007),0.)*.62+nsl(e*.13-vec2(uTime*.0011,.2),0.)*.26+nsl(e*.41+.6,0.)*.12,k=length(vec2(at.x*1.12+.38*at.y,at.y*.80-.10*at.x))*(2.05-2.25*n); return vec4(e,smoothstep(1.02,.80,k),exp(-(k-1.)*(k-1.)*26.)); }
 void main(){ vec4 f=uIVP*vec4(q*2.-1.,1.,1.); vec3 d=normalize(f.xyz/f.w-uCam); vec4 it=vec4(0.); vec2 at=vec2(9.);
   if(uIt.w>0.&&d.y>-.05){ it=thing(d,at); float r=length(at); vec3 to=uIt.xyz-d*dot(uIt.xyz,d); d=normalize(d-to*exp(-(r-1.)*(r-1.)*2.2)*(.55+.45*uDread)*uIt.w*.8+cross(uIt.xyz,to)*exp(-r*r*.5)*.9); }      // the haze and the clouds bend round it
   vec3 c=skyCol(d); float s=dot(d,uSky.xyz),mu=max(s,0.),ms=max(dot(d,uMoon.xyz),0.);

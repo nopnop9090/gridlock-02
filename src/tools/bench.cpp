@@ -64,7 +64,7 @@ void Bench::step(bool draw) {
     view.fov = closeFov;
   }
   warm = draw ? warm + 1 : 0;
-  if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
+  if (draw) game.draw(view, STEP * pace, fbo, opt.w, opt.h, 1);
 }
 
 std::string Bench::steps(double n, bool draw) {
@@ -200,6 +200,7 @@ void Bench::learn() {
   tools::variable("health", [](double v) { hero.hp = sat((float)v); });
   tools::variable("armor", [](double v) { hero.armor = sat((float)v); });
   tools::variable("heat", [](double v) { hero.heat = clampf((float)v, 0, 5); });
+  tools::variable("pace", [this](double v) { pace = (float)v; });  // how much faster than the world the figures on the screen move, for slow machines
   tools::variable("rate", [](double v) { gEnv.rate = (float)v; });
   tools::variable("fog", [](double v) { gEnv.fog = sat((float)v); });
   tools::variable("weapon", [](double v) {

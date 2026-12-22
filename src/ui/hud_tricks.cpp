@@ -1,5 +1,9 @@
 // GRIDLOCK '02 - the HUD: tricks, jobs, lessons, bubbles
 #include "night/night_hud.h"
+#include "night/clinics.h"
+#include "night/depots.h"
+#include "night/night.h"
+#include "night/progress.h"
 #include "ui/hud_tricks.h"
 
 #include <algorithm>
@@ -493,13 +497,21 @@ std::string Hud::teach(const Skater &k, const Snap &s, float dt, bool &done) {
                         !heard.empty() && modeT > 7,
                         s.mode == PM_BIKE && modeT > 16,
                         s.mode == PM_BOARD && hint > 3 && modeT > 9,
-                        playT > 75 && gDash.task.empty() && !hero.heat};
+                        playT > 75 && gDash.task.empty() && !hero.heat,
+                        night.hunting() && night.t > 1,
+                        night.on() && progress.infection > .02f,
+                        progress.medkits > 0 && hero.hp < .55f,
+                        night.phase == NP_DAY && night.lived && night.t > 12 && gDash.task.empty(),
+                        night.phase == NP_DAY && playT > 40 && gDash.task.empty() && !hero.heat};
+  if (progress.use >= 0) book[L_KIT].done = true;
+  if (night.nights > 0) book[L_DARK].done = book[L_NIGHT].done = true;
+  if (depots.near_ >= 0 || clinics.near_ >= 0) book[L_SHOPS].done = night.lived;
   quiet -= dt;
   done = false;
   if (lesson < 0) {
     if (quiet < 0)
-      for (int i = 0; i < L_N && lesson < 0; i++)
-        if (on[i] && !book[i].done && book[i].told < 2 && playT - book[i].at > 150) {
+      for (int k = 0; k < L_N && lesson < 0; k++)
+        if (const int i = (k + L_DARK) % L_N; on[i] && !book[i].done && book[i].told < 2 && playT - book[i].at > 150) {
           lesson = i;
           lessonT = 0;
           book[i].told++;

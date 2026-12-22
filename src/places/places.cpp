@@ -704,6 +704,16 @@ void Places::draw(MB &b, const Snap &s, const View &v) {
   for (auto &q : STALL)
     if (near_(q.p, 160)) {
       R.inst(&stall, mAt(q.p, q.yaw - PI / 2));
+      if (gEnv.dark > .45f) {  // zombie time: a tarpaulin over everything, tied down
+        b.X = mAt(q.p, q.yaw - PI / 2);
+        b.st = S(0x3f4a34, M_CLOTH, .95f);
+        b.box({0, .66f, 0}, {1.58f, .48f, .47f});
+        b.box({-.55f, 1.17f, 0}, {.62f, .06f, .34f});
+        b.box({.62f, 1.16f, .02f}, {.40f, .05f, .30f});
+        b.st = S(0xb9a36a, M_CLOTH, .9f);
+        for (float x : {-.95f, .05f, 1.0f}) b.box({x, .70f, 0}, {.018f, .54f, .485f});
+        b.X = mat4();
+      }
     }
   if (near_(WANTED.p, 160)) R.inst(&board, mAt(WANTED.p, WANTED.yaw));
   if (near_(MOTORS.p, 90)) R.inst(&easel, mAt(MOTORS.p + vec3{0, 0, -1.3f}, MOTORS.yaw));
@@ -735,7 +745,8 @@ void Places::draw(MB &b, const Snap &s, const View &v) {
     }
   };
   for (int i = 0; i < PICK_N; i++)
-    if (back[i] <= 0 && near_(PICKS[i].p, 110) && (PICKS[i].kind != PU_BRIBE || hero.heat > 0 || near_(PICKS[i].p, 40)))
+    if (back[i] <= 0 && near_(PICKS[i].p, 110) && (PICKS[i].kind != PU_BRIBE || hero.heat > 0 || near_(PICKS[i].p, 40)) &&
+        !(PICKS[i].price > 0 && gEnv.dark > .45f))
       item(PICKS[i].kind, onLand(PICKS[i].p), s.t + i, PICKS[i].price > 0);
   for (int i = 0; i < TAPE_N; i++)
     if (!tape[i] && near_(TAPES[i], 110)) item(PU_TAPE, onLand(TAPES[i]), s.t + i, false);

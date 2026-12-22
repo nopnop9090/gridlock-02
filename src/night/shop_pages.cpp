@@ -20,6 +20,14 @@
 namespace {
 vec4 C(unsigned h, float a = 1) { return Ink::C(h, a); }
 const unsigned STEEL = 0x34313b, DEEP = 0x211f27, MOSS = 0x35e08a;
+// what the man behind the counter says about it
+const char *const BLURB[] = {"", "Louisville. Rounds the corners off an argument.", "Nine millimetres of second thoughts.", "Empties itself before you have made up your mind.",
+                             "Property of Engine 54. They were in a hurry.", "For vines, officially.", "Loud, thirsty, thorough. Bring fuel and an apron.",
+                             "Six rounds. You will not need the sixth.", "Opens doors, and whoever is behind them.", "Twelve shells and no patience.", "Sensible. Boring. Works.",
+                             "Goes through one and asks for the next.", "Burns money at three thousand a minute.", "Count to three. Out loud, if it helps.",
+                             "One part beer bottle, two parts bad mood.", "For across the street.", "For across the neighbourhood. Mind the wall behind you.",
+                             "Con Ed wants it back. The other one, too.", "Made from parts the power company says do not exist.", "Hangs things up. Pictures, for instance."};
+static_assert(sizeof BLURB / sizeof *BLURB == WP_N, "one line for each weapon");
 std::string money(long c) { return "$" + commas(c); }
 }  // namespace
 
@@ -211,6 +219,14 @@ void ShopPages::depotPage(float t, float) {
       ink.fit(FN_STEN, 24, X + 92, q.box ? my - 9 : my, c, q.name, W_ - 150 - std::max(tw, ink.width(FN_STEN, 21, tail)));
       if (q.box) ink.text(FN_BODY, 15, X + 92, my + 14, bright ? C(Ink::NIGHT, .75f) : C(Ink::PAPER, .6f), arsenal.owned(w) ? fmt("%d of %d rounds", arsenal.rounds(w), arsenal.roundsMax(w)) : fmt("%d for %s", q.box, money(q.ammoPrice).c_str()));
       front.spots.push_back({X + 12, y, W_ - 24, row, ID_WEAPON + i});
+    }
+    if (shelfN && shelfN < 4) {  // the empty part of the shelf: the thing itself, large, and what is said about it
+      const int w = shelf[gun];
+      const float top = T + 12 + shelfN * (row + 4), room = (4 - shelfN) * (row + 4), my = top + room * .5f, z = std::min(150.f, room * 1.15f);
+      ink.icon(WEAPON[w].icon, X + 30 + z * .5f, my, z, C(arsenal.unlocked(w) || arsenal.owned(w) ? 0xe9e2d0u : 0x5a5663u, .92f));
+      const float tx = X + 54 + z, tw = R_ - 24 - tx;
+      const auto l = ink.wrap(FN_BODY, 18, BLURB[w], tw);
+      for (size_t i = 0; i < l.size(); i++) ink.text(FN_BODY, 18, tx, my + (i - (l.size() - 1) * .5f) * 23, C(Ink::PAPER, .8f), l[i]);
     }
     // the one he looks at
     if (shelfN) {

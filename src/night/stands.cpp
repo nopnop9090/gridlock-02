@@ -34,7 +34,7 @@ void Stands::init() {
   for (int k = 0; k < 2; k++) {
     const bool gun = k;
     const Finish wall = gun ? S(0x434c36, M_CORRUGATE, .6f, 0, .3f) : S(0xd9e6dc, M_PAINT, .6f), trim = gun ? S(0x23261f, M_METAL, .5f) : S(0x1c7a55, M_PAINT, .5f),
-                 in = gun ? S(0x6b6048, M_WOOD, .85f, .06f) : S(0xeef5ee, M_PAINT, .6f, .16f);
+                 in = gun ? S(0x6b6048, M_WOOD, .85f, .05f) : S(0xa9c4b4, M_PAINT, .7f, .03f);
     b.st = wall;
     for (float s : {-1.f, 1.f}) b.box({0, 1.62f, s * HW}, {HD, 1.62f, .06f});
     b.box({-HD + .04f, 1.62f, 0}, {.04f, 1.62f, HW});
@@ -49,7 +49,7 @@ void Stands::init() {
     b.st = gun ? S(0x8a6a42, M_WOOD, .6f) : S(0xb9c4bd, M_METAL, .3f);
     b.box({HD - .16f, 1.03f, 0}, {.34f, .03f, HW - .04f});
     // a strip light under the lintel
-    b.st = S(gun ? 0xffc98a : 0xd8ffe8, M_PLAIN, .3f, gun ? 1.6f : 2.2f);
+    b.st = S(gun ? 0xffc98a : 0xd8ffe8, M_PLAIN, .3f, gun ? 1.6f : 1.3f);
     b.box({HD - .16f, 2.50f, 0}, {.05f, .025f, HW - .35f});
     // shelves, and what stands on them
     Rng q(gun ? 31 : 17);
@@ -144,7 +144,7 @@ void Stands::draw(const Snap &s, const View &v) {
     }
     if (shut < .9f && D2 < 100 * 100) {
       const float night_ = 1 - smooth(6, 8, gEnv.hour) * smooth(20, 18, gEnv.hour);
-      R.light(q.p + f * 1.2f + vec3{0, 2.3f, 0}, (kind ? vec3{1.7f, 1.15f, .62f} : vec3{.8f, 1.7f, 1.15f}) * ((.35f + .9f * night_) * (1 - shut)), 6.5f);
+      R.light(q.p + f * 1.2f + vec3{0, 2.3f, 0}, (kind ? vec3{1.7f, 1.15f, .62f} : vec3{.8f, 1.7f, 1.15f}) * (((kind ? .35f : .10f) + .8f * night_) * (1 - shut)), 6.5f);
     }
   };
   (void)s;

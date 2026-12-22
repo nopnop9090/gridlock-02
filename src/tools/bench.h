@@ -18,6 +18,7 @@ struct Bench {
   Held held;
   vec3 closeEye, closeAt;
   float closeFov = 0;  // the command eye
+  float pace = 1;
   int warm = 0;        // pictures in a row up to now; brightness needs some to settle
   std::vector<float> tape;
   static constexpr float STEP = 1 / 60.f;
