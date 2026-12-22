@@ -405,7 +405,7 @@ void Horde::think(Zom &a, int i, float dt) {
     if (a.prey >= 0 && !(life.npc[a.prey].on && life.npc[a.prey].id == a.preyId && life.npc[a.prey].rag < 0 && len(life.npc[a.prey].p - a.p) < 22)) a.prey = ZT_HERO;
     if (hero.dead && a.prey == ZT_HERO) a.prey = ZT_NOBODY;
     if (!hero.dead && a.prey == ZT_NOBODY) a.prey = ZT_HERO;
-    if (a.prey < 0 && d > 5 && a.kind != ZK_HERALD) {  // somebody else is nearer
+    if (a.prey < 0 && d > 5 && a.kind != ZK_HERALD && !alone) {  // somebody else is nearer
       float best = std::min(14.f, d * .7f);
       for (int k = 0; k < NPC_ALL; k++) {
         const auto &n = life.npc[k];

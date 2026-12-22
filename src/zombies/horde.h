@@ -121,7 +121,7 @@ struct Horde {
   };
   std::vector<Turned> turned;  // bitten people, and when they get up again
   std::vector<vec4> told;      // explosions that have already been dealt with: place and time
-  bool still = false;          // a script wants to look at them
+  bool still = false, alone = false;          // a script wants to look at them; or wants them after nobody but the player
   float throat[9] = {}, blows = 0;  // when each of the voices that may sound at once is done; how many other noises lately
   float ms[3] = {};            // what stepping, posing and recording cost lately
 

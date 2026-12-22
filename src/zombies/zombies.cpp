@@ -30,8 +30,13 @@ typedef std::chrono::steady_clock Clock;
 struct Watch {  // a running mean of what something costs, in milliseconds
   float &ms;
   Clock::time_point t = Clock::now();
-  explicit Watch(float &m) : ms(m) {}
-  ~Watch() { ms += (std::chrono::duration<float, std::milli>(Clock::now() - t).count() - ms) * .02f; }
+  float *top;
+  explicit Watch(float &m, float *most = nullptr) : ms(m), top(most) {}
+  ~Watch() {
+    const float d = std::chrono::duration<float, std::milli>(Clock::now() - t).count();
+    ms += (d - ms) * .02f;
+    if (top) *top = std::max(*top * .998f, d);
+  }
 };
 }  // namespace
 
@@ -184,7 +189,7 @@ void Zombies::clear() {
   horde.turned.clear();
   horde.told.clear();
   horde.alive = horde.holders = 0;
-  horde.hand = horde.still = false;
+  horde.hand = horde.still = horde.alone = false;
   horde.debt = horde.wait = horde.spoke = 0;
 }
 
@@ -211,7 +216,7 @@ void Zombies::crumble() {
 }
 
 void Zombies::step(float dt) {
-  Watch w(horde.ms[0]);
+  Watch w(horde.ms[0], &horde.ms[2]);
   Horde &h = horde;
   h.tick++;
   h.blows = std::max(0.f, h.blows - dt * 40);
@@ -551,6 +556,7 @@ static std::string scripted(const tools::Args &a) {
   if (what == "clear") return zombies.clear(), "";
   if (what == "crumble") return zombies.crumble(), "";
   if (what == "freeze") return h.still = a.num(1, 1) > 0, "";
+  if (what == "alone") return h.alone = a.num(1, 1) > 0, "";
   if (what == "gore") return zombies.gore = (float)a.num(1), "";
   if (what == "gas") return h.gas[0].p = hero.p + yawDir(hero.yaw) * 4.f, h.gas[0].t = 0, h.gas[0].r = 3.1f, "";
   if (what == "hit") {  // zombies hit <head|chest|arml|armr|legl|legr> <damage> [how many, the nearest first]
@@ -592,6 +598,15 @@ static std::string scripted(const tools::Args &a) {
     h.hand = h.still = true;
     return "";
   }
+  if (what == "rise") {  // zombies rise <kind> <dist> <0 manhole, 1 earth, 2 stairs, 3 over an edge>
+    vec3 p = hero.p + yawDir(hero.yaw) * (float)a.num(2, 5);
+    p.y = W.ground(p.x, p.z, hero.p.y + 1).y;
+    const int k = kindOf(a.str(1));
+    if (k < 0) return "no such kind of zombie";
+    if (Zom *q = h.spawn(k, p, hero.yaw + PI)) h.burstOut(*q, (int)a.num(3, 0));
+    h.hand = true;
+    return "";
+  }
   if (what == "come") {  // the way they would at night
     int k = kindOf(a.str(1));
     for (int n = (int)a.num(2), t = 0; n > 0 && t < 4000; t++) {
@@ -610,7 +625,7 @@ static std::string scripted(const tools::Args &a) {
     static const int Q[] = {ZK_SHAMBLER, ZK_RUNNER, ZK_CRAWLER, ZK_SHAMBLER, ZK_BLOATER, ZK_SCREAMER, ZK_SHAMBLER, ZK_RIOT, ZK_SKATER, ZK_SHAMBLER, ZK_RUNNER, ZK_BRUTE, ZK_SHAMBLER, ZK_HERALD, ZK_SHAMBLER, ZK_RIOT};
     const int k = kind >= 0 ? kind : i >= 16 && (Q[i % 16] == ZK_HERALD || (Q[i % 16] == ZK_BRUTE && i >= 32)) ? (int)ZK_SHAMBLER : Q[i % 16];
     for (int t = 0; t < 40; t++) {
-      const float w = n == 1 ? 0 : r.r(-.55f, .55f) * (1 + t * .06f), d = n == 1 ? dist : dist * r.r(.75f, 1.3f) + i * .10f;
+      const float w = n == 1 || h.alone ? r.r(-.02f, .02f) * std::min(n, 8) : r.r(-.55f, .55f) * (1 + t * .06f), d = n == 1 ? dist : dist * r.r(.75f, 1.3f) + i * .10f;
       vec3 p = hero.p + yawDir(hero.yaw + w) * d, nn;
       p.y = W.ground(p.x, p.z, hero.p.y + 1.5f).y;
       vec3 q = p;
@@ -628,8 +643,8 @@ void Zombies::init() {
   zomTape.clear();
   zomNav.reset();
   clear();
-  // zombies <kind|mix> <n> [dist] | clear | crumble | freeze 0/1 | gore 0..2 | gas | burn | blast [dist radius power]
-  // zombies hit <head|chest|arml|armr|legl|legr> <damage> [n] | parade <body> <n> [dist gap] | come <kind|mix> <n>
+  // zombies <kind|mix> <n> [dist] | clear | crumble | freeze 0/1 | alone 0/1 (nobody else interests them) | gore 0..2 | gas | burn | blast [dist radius power]
+  // zombies hit <head|chest|arml|armr|legl|legr> <damage> [n] | parade <body> <n> [dist gap] | come <kind|mix> <n> | rise <kind> <dist> <how>
   tools::command("zombies", scripted);
   tools::report("zombies", [] { return fmt("%d", horde.alive); });
   tools::report("corpses", [] {
@@ -644,6 +659,6 @@ void Zombies::init() {
     const Zom &a = horde.z[i];
     return std::string(fmt("{\"kind\":\"%s\",\"state\":\"%s\",\"hp\":%.2f,\"lost\":%d,\"dist\":%.2f,\"x\":%.2f,\"y\":%.2f,\"z\":%.2f}", ZOMS[a.kind].name, S[a.st], a.hp, a.lost, len(a.p - hero.p), a.p.x, a.p.y, a.p.z));
   });
-  tools::report("zombieMs", [] { return fmt("[%.3f,%.3f]", horde.ms[0], horde.ms[1]); });
+  tools::report("zombieMs", [] { return fmt("[%.3f,%.3f,%.3f]", horde.ms[0], horde.ms[1], horde.ms[2]); });
   tools::report("zombieHeld", [] { return fmt("%d", horde.holders); });
 }
