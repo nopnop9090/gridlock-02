@@ -44,4 +44,5 @@ struct FrameU {
   vec4 pal[18], pud[16], rip[8];
   vec4 sunT, sunC, sky, moon, envA, envB, grid, fog, rainP;
   mat4 rainM;
+  vec4 dmg{0, 0, 0, 0};  // grid of damage points: corner x, z, cells per metre, how many points. See destruction/damage.h
 };  // the shaders' Frame block, std140

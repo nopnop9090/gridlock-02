@@ -80,6 +80,13 @@ enum Sfx {
   SX_CHATTER,
   SX_SHUTTER,
   SX_PHONE,
+  // destruction/ (audio/breakage.cpp)
+  SX_BREAK_BRICK,
+  SX_BREAK_STONE,
+  SX_BREAK_WOOD,
+  SX_BREAK_METAL,
+  SX_TIMBER,
+  SX_LEAK,
   SX_N
 };
 

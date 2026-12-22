@@ -347,6 +347,8 @@ void World::prepare(Tile &t) const {
   Kit *k = assemble(t);
   t.cm = cook(k->mesh, 16);
   t.cg = cook(k->glass, 32);
+  t.skin.reset(new Skin);
+  t.skin->build(k->mesh, k->glass, t.x0, t.z0, t.x1, t.z1);
   k->mesh = Mesh();
   k->glass = Mesh();
   t.kit = k;
@@ -435,6 +437,7 @@ void World::drop(Tile &t) {
   t.nsol = t.nrail = t.nprop = 0;
   t.mesh.free();
   t.glass.free();
+  t.skin.reset();
   t.emit.clear();
   t.lights.clear();
   t.state = Tile::EMPTY;

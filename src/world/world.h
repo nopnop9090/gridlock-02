@@ -20,6 +20,7 @@
 #include "world/solids.h"
 #include "world/props.h"
 #include "world/kit.h"
+#include "destruction/skin.h"
 
 // ---- the loaded city --------------------------------------------------------
 enum TileKind { TK_BLOCK, TK_SHORE, TK_EAST, TK_PARK, TK_EDGE_N, TK_EDGE_S, TK_BRIDGE, TK_JERSEY, TK_WATER };
@@ -33,6 +34,7 @@ struct Tile {
   std::atomic<int> state{EMPTY};  // a, b: which block, street or cell of its kind
   GpuMesh mesh, glass, far;
   Kit *kit = nullptr;
+  std::unique_ptr<Skin> skin;  // what can be seen of it near the ground, for bullets and blasts
   Cooked cm, cg;
   int sol0 = 0, nsol = 0, rail0 = 0, nrail = 0, prop0 = 0, nprop = 0;
   std::vector<Emitter> emit;

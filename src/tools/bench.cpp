@@ -56,6 +56,7 @@ void Bench::step(bool draw) {
     }
   }
   warm = draw ? warm + 1 : 0;
+  if (tripod) view.eye = tripodEye, view.at = tripodAt, view.fov = .9f, view.live = false;
   if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
 }
 
@@ -132,6 +133,11 @@ void Bench::learn() {
   });
   on("hour", [](const Args &a) -> Str {
     gEnv.hour = fmodf((float)a.num(0) + 48, 24.f);
+    return "";
+  });
+  on("eye", [this](const Args &a) -> Str {  // eye x y z  atx aty atz: a camera on a tripod; eye alone takes it away
+    tripod = a.size() > 0;
+    if (tripod) tripodEye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)}, tripodAt = {(float)a.num(3), (float)a.num(4), (float)a.num(5)};
     return "";
   });
   on("rain", [](const Args &a) -> Str {

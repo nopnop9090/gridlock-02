@@ -6,7 +6,7 @@
 // Shared by every stage that needs light, sky or weather. The Frame block is filled once per frame by Renderer::environment().
 extern const char GLSL_COMMON[];  // assets/shaders/common.glsl
 
-// Attributes 5..9 place an instance: rows of its matrix, paint colour (w: use it) and 1 + its row in the deformation texture. Static tiles leave them at their
+// Attributes 5..9 place an instance: rows of its matrix, paint colour (w: 1 on car paint, 2 on everything) and 1 + its row in the deformation texture. Static tiles leave them at their
 // constant defaults.
 extern const char VS_SCENE[];  // assets/shaders/scene.vert.glsl
 
@@ -21,7 +21,12 @@ extern const char LEAF_GLSL[];  // assets/shaders/leaf.glsl
 extern const char FS_SCENE_1[];  // assets/shaders/scene_1.frag.glsl
 
 extern const char FS_SCENE_2[];  // assets/shaders/scene_2.frag.glsl
-inline const std::string FS_SCENE = std::string(FS_SCENE_1) + FS_SCENE_2;
+extern const char FS_DAMAGE[];   // assets/shaders/damage.glsl, goes in front of main(): holes, craters and broken glass
+inline const std::string FS_SCENE = [] {
+  const std::string a = FS_SCENE_1;
+  const size_t at = a.find("\nvoid main(){") + 1;
+  return a.substr(0, at) + FS_DAMAGE + a.substr(at) + FS_SCENE_2;
+}();
 
 // ---- helper, particle and post shaders --------------------------------------
 extern const char FS_DEPTH[];  // assets/shaders/depth.frag.glsl

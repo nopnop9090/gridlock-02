@@ -21,13 +21,15 @@
 #ifdef P_RICH
   if(id==5){                                       // shop glass with a dressed interior behind it
     float lit,sh=shadowAt(vP,N); vec3 inn=interior(N,V,uv,dist,fw,sh);
-    float wob=(nsl(uv*vec2(.055,.04),3.)-.5)*.05; vec3 n2=normalize(N+vec3(wob,wob*.6,-wob)); vec3 R=reflect(-V,n2); float F=.05+.95*pow(1.-clamp(dot(N,V),0.,1.),5.); F=mix(F,1.,.10);
-    vec3 e=ENV(R,.10); float s=pow(max(dot(R,uSun),0.),900.)*sh; float dirt=ns(uv*vec2(.21,.33))*.25+smoothstep(1.0,.55,uv.y)*.5; vec3 dl=vec3(0.),sl=dl; lamps(vP,N,V,.2,0.,dl,sl);
-    vec3 c=mix(inn*.90*(1.-F)+e*F,vec3(.30,.27,.22)*(ambient(N,vP.y)*.4+uSunCol*sh*.2),dirt*.10)+uSunCol*s*6.+sl*.6+dl*.05; oC=out_(c,0.); return;
+    float hole=0.,crk=0.; vec2 lean=vec2(0.); if(hN>0||hSoot>0.){ if(hN>0) hole=smash(vec2(0.),fw,crk,lean); inn*=mix(1.,.55,max(hole,hSoot)); }
+    float wob=(nsl(uv*vec2(.055,.04),3.)-.5)*.05; vec3 n2=normalize(N+vec3(wob,wob*.6,-wob)+(hN>0?hT*lean.x+hU*lean.y:vec3(0.))); vec3 R=reflect(-V,n2); float F=.05+.95*pow(1.-clamp(dot(N,V),0.,1.),5.); F=mix(F,1.,.10)*(1.-hole)*(1.-.9*hSoot);
+    vec3 e=ENV(R,.10); float s=pow(max(dot(R,uSun),0.),900.)*sh; float dirt=(ns(uv*vec2(.21,.33))*.25+smoothstep(1.0,.55,uv.y)*.5)*(1.-hole); vec3 dl=vec3(0.),sl=dl; lamps(vP,N,V,.2,0.,dl,sl);
+    vec3 c=mix(inn*.90*(1.-F)+e*F,vec3(.30,.27,.22)*(ambient(N,vP.y)*.4+uSunCol*sh*.2),dirt*.10)+(uSunCol*s*6.+sl*.6)*(1.-hole)+dl*.05; if(crk>0.) c=mix(c,vec3(.62,.68,.70)*(ambient(N,vP.y)*.7+uSunCol*max(dot(N,uSun),.15)*sh*.6+dl*.8),crk*.8); oC=out_(c,0.); return;
   } else if(id==30){                               // video billboard: LED dots up close
     if(dot(vN.xyz,V)<0.){ oC=out_(vec3(.045,.047,.050)*(.7+.6*ns(vP.xz*.7+vP.y*1.3))*(ambient(N,vP.y)+uSunCol*max(dot(N,uSun),0.)*shadowAt(vP,N)),0.); return; }
     vec3 Px=dFdx(vP),Py=dFdy(vP); vec2 ux=dFdx(uv),uy=dFdy(uv); float det=ux.x*uy.y-uy.x*ux.y; det=abs(det)<1e-12?1e-12:det; float su=length(Px*uy.y-Py*ux.y),sv=length(Py*ux.x-Px*uy.x),a=clamp(su/max(sv,1e-9),.1,10.); a=exp2(floor(log2(a)*4.+.5)*.25); float W=su/abs(det);
     int ch=int(par*16.+.5)&15; vec2 cell=clamp(vec2(W,W/a)/.055,vec2(1.),vec2(4e3)),u=uv; float px=max(f2.x*cell.x,f2.y*cell.y),led=1.-smoothstep(.25,.6,px); u=mix(u,(floor(u*cell)+.5)/cell,led); vec3 c=pow(max(screenCol(ch,clamp(u,0.,1.),a,h21(floor(vP.xz*.1))),0.),vec3(1.6)); vec2 e=fract(uv*cell)-.5; c*=mix(1.,smoothstep(.55,.25,length(e))*1.9,led*.85);
+    if(hN>0){ float ck; vec2 le; float ho=smash(vec2(0.),fw,ck,le); c*=(1.-ho)*(1.-ck)*mix(1.,step(.35,h21(floor(uv*7.)+floor(uTime*9.))),step(.001,abs(le.x))); }
     vec3 R=reflect(-V,N); float sh=shadowAt(vP,N); c=c*max(em,1.2*uGain)*mix(.34,.52,uNight)+vec3(.008)*(ambient(N,vP.y)+uSunCol*max(dot(N,uSun),0.)*sh)+ENV(R,.5)*.012; oC=out_(c,0.); return;
   } else if(id==10){                               // fountain water over a tiled floor
     vec2 p=vP.xz,c0=p-uPud[0].xy; float r=length(c0),sh=shadowAt(vP,vec3(0,1,0)); bool pool=par<.5; vec2 g=waves(p,9.)*.016; float turb=0.;
@@ -60,6 +62,7 @@
 #endif
 
 #ifdef P_CUT
+  if(hN>0&&id!=12) for(int i=0;i<hN;i++) if(hB[i].w>0.){ float R=hB[i].w,l=length(hO[i])/R; if(l<(R<.1?.8:1.)*(.72+.5*nsl(gW*(.15/max(R,.05))+fract(hC[i].w)*9.,0.))) discard; }
   if(id==6){                                       // printed signage
     vec4 t=texture(uAtlas,vec3(fract(uv.x),uv.y,floor(uv.x))); alpha=t.a; if(alpha<.35) discard; alb=desat(t.rgb,.90)*vC.rgb*.90; emi=alb*em; alb*=.80+.3*ns(vP.xz*.4+vP.y*.3); if(par>.5) alpha=1.; if(rough<.68&&dot(vN.xyz,V)<0.){ alb=vec3(.115,.118,.122)*(.7+.6*ns(vP.xz*.9+vP.y*1.7)); emi=vec3(0.); } rough=.55;      // from behind: plain sheet metal; cloth (rough) shows through
   } else if(id==12){                               // foliage: cards cut out by a picture of twigs, lit as one soft crown
@@ -71,7 +74,8 @@
   }
 #endif
 #ifdef P_PANE
-  { vec3 R=reflect(-V,N); float F=.06+.94*pow(1.-clamp(dot(N,V),0.,1.),5.); vec3 c=mix(alb*.25*uPal[16].w,ENV(R,.05),F),dl=vec3(0.),sl=dl; lamps(vP,N,V,.15,0.,dl,sl); c+=uSunCol*pow(max(dot(R,uSun),0.),700.)*5.*shadowAt(vP,N)+sl*.6; oC=out_(c,clamp(F+.16+par,0.,1.)); return; }      // clear panes, blended
+  float crk=0.; if(hN>0){ vec2 lean; if(smash(vec2(0.),fw,crk,lean)>0.) discard; N=normalize(N+hT*lean.x+hU*lean.y); }
+  { vec3 R=reflect(-V,N); float F=.06+.94*pow(1.-clamp(dot(N,V),0.,1.),5.); vec3 c=mix(alb*.25*uPal[16].w,ENV(R,.05),F),dl=vec3(0.),sl=dl; lamps(vP,N,V,.15,0.,dl,sl); c+=uSunCol*pow(max(dot(R,uSun),0.),700.)*5.*shadowAt(vP,N)+sl*.6; if(crk>0.) c=mix(c,vec3(.62,.68,.70)*(ambient(N,vP.y)*.7+dl+uSunCol*.3),crk); oC=out_(c,clamp(F+.16+par+crk*.8,0.,1.)); return; }      // clear panes, blended
 #endif
 
 #ifdef P_BASE
@@ -100,13 +104,49 @@
   } else if(id==24){ float g=texture(uNoise,uv*9.).b; alb*=.6+.9*g; rough=.95; }
 #endif
 
+  // ---- damage
+#if defined(P_BASE)||defined(P_GROUND)||defined(P_WALL)||defined(P_RICH)
+  if(hN>0){
+    int m=0; bool solid_=true;
+#ifdef P_WALL
+    m=(id==1||(id==29&&!lid&&int(par*8.+.5)!=3&&int(par*8.+.5)!=4&&int(par*8.+.5)!=5&&int(par*8.+.5)!=1))?1:0;
+#endif
+#ifdef P_GROUND
+    m=id==3||id==15?0:2;
+#endif
+#ifdef P_RICH
+    m=id==25?2:0; solid_=id==25||id==26;
+#endif
+#ifdef P_BASE
+    solid_=id==0||id==20;
+    if(id==7||id==21||id==8||id==9){               // sheet metal is punched and dented, wood splinters along the grain
+      bool wood=id>7&&id<10; vec3 al=wood&&hN>0?hT:hU; float hol=0.,raw=0.; vec3 nn=vec3(0.); for(int i=0;i<hN;i++){ float R=hB[i].w; if(R<=0.) continue; vec2 e=-hO[i]; if(wood){ float hg=nsl(vec2(gW.x*.3,gW.y*3.1)+fract(hC[i].w)*7.,0.); e.x*=.34+.5*hg; } float r=length(e)/R; r+=(R<.1?.25:.55)*(nsl(gW*(.18/max(R,.05))+fract(hC[i].w)*9.,0.)-.5); hol=max(hol,1.-smoothstep(.50,.50+fg/R+.03,r)); raw=max(raw,smoothstep(1.15,.62,r)); nn+=(hT*e.x+hU*e.y)/R*smoothstep(1.5,.7,r)*(wood?-.3:-1.1); }
+      N=normalize(N+nn); if(wood) alb=mix(alb,vec3(.46,.31,.17)*(.55+.7*ns(vec2(gW.x*.8,gW.y*9.))),raw*.9); else { alb=mix(alb,vec3(.30,.30,.29),raw*.65); metal=mix(metal,.85,raw*.7); clear*=1.-raw; rough=mix(rough,.42,raw); }
+      alb*=1.-.97*hol; emi*=1.-hol; if(hol>.5){ metal=0.; clear=0.; rough=1.; dao=.25; } }
+#endif
+    if(solid_){ Wound w=probe(alb,N0,V,rough,m,fg);
+      if(w.open){                                  // through the wall: a dark room, or just the dark
+        vec3 rc=vec3(.012);
+#if defined(P_WALL)||defined(P_RICH)
+        vec3 q3=vec3(mod(gW.x+w.at.x,4.2),mod(gW.y+w.at.y,3.4),.0); rc=roomAt(q3,vec3(dot(-V,hT),-V.y,max(dot(V,N0),.05)),vec3(4.2,3.3,4.5),h21(floor(vec2(gW.x/4.2,gW.y/3.4))),0.,0.)*.55;
+#endif
+        oC=out_(rc,0.); return; }
+      if(w.deep>0.||w.alb!=alb){ if(w.deep>0.){ metal=w.metal; emi*=0.; clear=0.; spec=.03; wet=vec3(0.); film.y=0.; dao*=w.ao; dsh=w.sun; N=w.n;
+#ifdef P_WALL
+        pane=0.;
+#endif
+        } else N=normalize(N+w.n-N0); alb=w.alb; rough=w.rough; } }
+  }
+  if(hSoot>0.){ alb*=1.-.90*hSoot*(.75+.25*ns(gW*1.3)); rough=mix(rough,.97,hSoot); clear*=1.-hSoot; metal*=1.-.7*hSoot; emi*=1.-.8*hSoot; }
+#endif
+
   // ---- lighting
   float damp=max(min(wet.x,1.),film.x), mw=0.;
   if(damp>0.){ alb*=mix(1.,.46,damp); alb=desat(alb,1.+.25*damp); rough=mix(rough,mix(.38,.27,film.x),damp*.85); spec=mix(spec,.05,damp); N=normalize(mix(N,vec3(0.,1.,0.),damp*.6+.35*film.y)); }
 #if defined(P_BASE)||defined(P_WALL)
   if(uWet>0.){ float k=uWet*smoothstep(.1,.7,Ng.y+.12); alb*=1.-.35*k; rough=mix(rough,min(rough,.42),k); }
 #endif
-  float ndl=dot(N,uSun),sn=ndl>-wrap&&uSunCol.g>.002?shadowAt(vP,Ng):0.,dif=max((ndl+wrap)/(1.+wrap),0.)*sn; vec3 ld=uPal[17].rgb*(lampGlow(vP)*(.6+.4*N.y)),ls=vec3(0.); lamps(vP,N,V,rough,wrap,ld,ls); vec3 amb=ambient(N,vP.y);
+  float ndl=dot(N,uSun),sn=ndl>-wrap&&uSunCol.g>.002?shadowAt(vP,Ng)*dsh:0.,dif=max((ndl+wrap)/(1.+wrap),0.)*sn; vec3 ld=uPal[17].rgb*(lampGlow(vP)*(.6+.4*N.y)),ls=vec3(0.); lamps(vP,N,V,rough,wrap,ld,ls); vec3 amb=ambient(N,vP.y)*dao; ld*=.35+.65*dao; ls*=dao;
   vec3 F0=mix(vec3(spec),alb,metal); vec3 dcol=alb*(1.-metal);
   vec3 H=normalize(V+uSun); float a=max(rough*rough,.012),nh=max(dot(N,H),0.),vh=clamp(dot(V,H),0.,1.),nv=clamp(dot(N,V),.03,1.); float dd=nh*nh*(a*a-1.)+1.; float D=a*a/(PI*dd*dd); float k=(rough+1.)*(rough+1.)/8.; float nl=max(ndl,0.); float G=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)); vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
   vec3 c=dcol*(uSunCol*dif+amb+ld)+uSunCol*F*min(D*G*.25,16.)*nl*sn+ls*mix(vec3(1.),alb*14.,metal);
