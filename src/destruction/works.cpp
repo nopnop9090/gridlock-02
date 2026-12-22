@@ -852,7 +852,7 @@ void Works::look(vec3 eye, vec3 fwd, bool dark) {
     Site &q = site[s];
     if (q.build >= 0) return;
     const bool seen = dot(flat(p - eye), fwd) > -4 && W.clear(eye, p + vec3{0, 1.2f, 0});
-    if (seen && d < 90 && !(night_ && night.dark > .75f && d > 24)) return;  // never before his eyes, unless it is pitch dark
+    if (seen && d < 90 && !(night_ && std::max(night.dark, siege ? 1.f : 0.f) > .75f && d > 24)) return;  // never before his eyes, unless it is pitch dark
     if (d < 14) return;
     if (W.cell.empty()) return;
     // the ground must be there and free
@@ -948,7 +948,7 @@ void Works::places(vec3 eye, vec3 fwd) {
     const bool unseen = d > 60 && (dot(e, fwd) < 0 || d > 150);
     if (d > 200 || (b.until < gTime && (unseen || dot(e, fwd) < -6 || gTime > b.until + 14))) take((int)k);
   }
-  look(eye, fwd, night.on());
+  look(eye, fwd, night.on() || siege);
   if (site.size() > 600) {  // forget the ones furthest away that are not standing
     std::vector<int> moved(site.size(), -1);
     std::vector<Site> keep;

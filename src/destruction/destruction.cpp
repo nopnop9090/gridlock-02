@@ -107,6 +107,11 @@ void Destruction::init() {
     if (k < 0) return "no such thing to build";
     return wreckage.build(k, {x, W.ground(x, z, 3).y, z}, yaw * PI / 180) < 0 ? "no room for it" : "";
   });
+  tools::command("works", [](const Args &) -> std::string {  // what stands about, and where
+    for (const Works::Build &b : works.build)
+      if (b.on) printf("works %d: %.1f %.1f yaw %.0f\n", b.kind, b.p.x, b.p.z, b.yaw * 180 / PI);
+    return "";
+  });
   tools::command("mend", [](const Args &) -> std::string {
     wreckage.mend();
     return "";
@@ -125,7 +130,18 @@ void Destruction::init() {
     }
     return a.bad ? "a value is missing" : "";
   });
+  tools::variable("siege", [](double v) { works.siege = v != 0; });
   num("holes", [] { return (float)damageField.count; });
+  tools::report("works", [] {
+    std::string o = "{";
+    static const char *name[WK_N] = {"barricade", "crates", "sandbags", "jersey", "fence", "tent", "tower", "barrels", "propane", "truck", "ambulance", "checkpoint"};
+    for (int k = 0; k < WK_N; k++) {
+      int n = 0;
+      for (const Works::Build &b : works.build) n += b.on && b.kind == k;
+      if (n) o += (o.size() > 1 ? ",\"" : "\"") + std::string(name[k]) + "\":" + std::to_string(n);
+    }
+    return o + "}";
+  });
   num("parts", [] { return (float)works.alive; });
   num("fallen", [] { return (float)fixtures.loss.size(); });
   num("rubble", [] { return (float)rubble.live; });

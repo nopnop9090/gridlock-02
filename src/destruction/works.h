@@ -53,6 +53,7 @@ struct Works {
   Rng r{1066};
   int alive = 0;
   bool dirty = false;
+  bool siege = false;  // for test scripts: the city stands as in zombie time without there being one
 
   static void paint();  // stencils, while the atlas is open
   void init();
