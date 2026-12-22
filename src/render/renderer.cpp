@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "platform/gl.h"
+#include "core/keys.h"
 #include "core/math.h"
 #include "core/random.h"
 #include "render/mesh.h"

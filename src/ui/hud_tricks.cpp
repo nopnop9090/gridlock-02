@@ -1,4 +1,5 @@
 // GRIDLOCK '02 - the HUD: tricks, jobs, lessons, bubbles
+#include "night/night_hud.h"
 #include "ui/hud_tricks.h"
 
 #include <algorithm>
@@ -247,7 +248,7 @@ void Hud::say(const std::string &s, int icon) {
 
 float Hud::topCentre(const Snap &s, float dt) {
   const float X = ink.W * .5f;
-  float y = 20;
+  float y = 20 + nightHud.top(dt);
   static const char *BM[] = {"CHASE CAMERA", "WIDE CAMERA", "LOW CAMERA"}, *CM[] = {"NORMAL CAMERA", "FAR CAMERA", "HOOD CAMERA"},
                     *FM[] = {"NORMAL CAMERA", "FAR CAMERA", "SHOULDER CAMERA"};
   if (!seeded) {

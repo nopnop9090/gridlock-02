@@ -8,13 +8,22 @@
 #include "game/snapshot.h"
 #include "night/night.h"
 #include "render/fx.h"
+#include "world/events.h"
 #include "ui/dash.h"
+#include "weapons/arsenal.h"
 #include "world/world.h"
 
 const char *Progress::title(int rank) {
   static const char *N[RANK_MAX + 1] = {"PEDESTRIAN", "COMMUTER",   "LOCAL",      "REGULAR", "DOORMAN",  "SUPER",       "FOREMAN",
                                         "DISPATCHER", "UNION MAN",  "BLOCK CAPTAIN", "FIXER",  "COMMISSIONER", "LAST ONE ON THE BLOCK"};
   return N[std::max(0, std::min(RANK_MAX, rank))];
+}
+
+std::string Progress::opens(int rank) {
+  std::string o;
+  for (int w = 1; w < WP_N; w++)
+    if (WEAPON[w].rank == rank) o += (o.empty() ? "" : ", ") + std::string(WEAPON[w].name);
+  return o;
 }
 
 void Progress::earn(int points) {
@@ -32,7 +41,8 @@ void Progress::bitten(float a) {
   infection = sat(infection + a);
   hero.hp = std::min(hero.hp, std::max(.02f, cap()));
   coughT = std::min(coughT, 4.f);
-  if (first && a > 0) gDash.hint("You have been bitten. A clinic can treat the infection, a medkit slows it: press 6", 6);
+  biteT = 0;
+  if (first && a > 0) gDash.hint("You have been bitten. A clinic can treat the infection, a medkit slows it: press H", 6);
 }
 
 bool Progress::medkit() {
@@ -52,6 +62,7 @@ bool Progress::medkit() {
 }
 
 void Progress::step(float dt) {
+  biteT += dt;
   // it works its way in while the dark lasts, and only then
   if (infection > 0 && night.on()) infection = std::min(1.f, infection + dt * (.00055f + .0011f * infection));
   hero.hp = std::min(hero.hp, std::max(.05f, cap()));
@@ -74,7 +85,7 @@ void Progress::step(float dt) {
     medkits--;
     infection = std::max(0.f, infection - CURE);
     hero.hp = std::min(cap(), hero.hp + HEAL);
-    fx.burst(hero.p + vec3{0, 1.1f, 0}, {0, .8f, 0}, .5f, .5f, {.45f, 1.5f, .75f}, .09f, .7f, Fx::SPARK, -.4f, 9);
+    fx.burst(hero.p + vec3{0, 1.1f, 0}, {0, .8f, 0}, 9, .5f, {.45f, 1.5f, .75f}, .5f, .09f, Fx::SPARK, -.4f, .7f);
   }
   if (use >= USE) use = -1;
 }

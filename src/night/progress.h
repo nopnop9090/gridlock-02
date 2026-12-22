@@ -7,11 +7,11 @@
 #include "../core/math.h"
 
 struct Progress {
-  static const int RANK_MAX = 12;
+  static constexpr int RANK_MAX = 12;
   int xp = 0, rank = 0;       // a new rank opens weapon classes, see WeaponSpec::rank
   float infection = 0;        // 0..1 from bites; caps health at 1 - .75 * infection until a clinic treats it
   int medkits = 0;            // at most MEDKITS, used with K_MEDKIT
-  static const int MEDKITS = 3;
+  static constexpr int MEDKITS = 3;
   float cap() const { return 1 - .75f * infection; }
   void earn(int points);      // may raise the rank and tells the player
   void bitten(float a);       // infection grows by a
@@ -29,10 +29,7 @@ struct Progress {
   float use = -1;                          // seconds into using one, below 0 when he is not
   static constexpr float USE = 1.5f, HEAL = .5f, CURE = .15f;
   bool medkit();                           // K_MEDKIT
-  float heal(float a) {                    // up to the cap; returns what it did
-    extern float healHero(float a);
-    return healHero(a);
-  }
+  float biteT = 99;                        // seconds since the last bite
   float coughT = 12, tonic = 0;            // tonic: seconds left of a stamina tonic
 };
 inline Progress progress;

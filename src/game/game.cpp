@@ -65,6 +65,12 @@
 #include "save/saves.h"
 #include "ui/tally.h"
 #include "ui/front.h"
+#include "night/atmosphere.h"
+#include "night/commands.h"
+#include "night/errands.h"
+#include "night/night.h"
+#include "night/progress.h"
+#include "night/stands.h"
 
 // show is called between the stages with the share of the work that is done, so that the window can say something meanwhile.
 void Game::init(const std::function<void(float)> &show) {
@@ -96,6 +102,10 @@ void Game::init(const std::function<void(float)> &show) {
   arsenal.init();
   zombies.init();
   wreckage.init();
+  atmosphere.init();
+  stands.init();
+  errands.init();
+  nightCommands();
   missions.init();
   show(.95f);
   snd.prepare();
@@ -258,6 +268,7 @@ void Game::tick(bool control) {
     front.tally.step(DT);
   missions.step(DT);
   if (mode == PLAY) {
+    night.keys(k, DT);
     night.step(DT);
     progress.step(DT);
     zombies.step(DT);
@@ -313,6 +324,7 @@ void Game::startReplay() {
     rain0 = gEnv.rain;
     wet0 = gEnv.wet;
     fog0 = gEnv.fog;
+    env0 = gEnv;
   }
   mode = REPLAY;
   snd.play(SX_TAPE, .8f);
@@ -327,6 +339,7 @@ void Game::endReplay() {
   gEnv.rain = rain0;
   gEnv.wet = wet0;
   gEnv.fog = fog0;
+  gEnv.dark = env0.dark, gEnv.dread = env0.dread, gEnv.glitch = env0.glitch, gEnv.crawl = env0.crawl, gEnv.wide = env0.wide, gEnv.it = env0.it;
   for (auto &q : R.rip) q.w = 0;
   fx.step(cur, 1e-4f);
   snd.play(SX_TAPE, .5f, 0, 1.2f);
@@ -433,6 +446,11 @@ View Game::advance(float dt, bool fixed) {
       memset(in.hit, 0, sizeof in.hit);
     }
     if (n == 8 || fixed) acc = 0;
+    if (front.called && mode == PLAY) {  // he stands at a counter
+      mode = PAUSE;
+      acc = 0;
+    }
+    front.called = false;
     mixSnap(shown, prev, cur, fixed ? 1.f : (float)(acc / DT));
     if (!front.shake) shown.shake = sk8.shake = 0;
     float cd = mode == PAUSE ? 0 : dt;
@@ -491,6 +509,9 @@ void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale)
   police.draw(b, s, v);
   zombies.draw(b, s, v);
   wreckage.draw(b, s, v);
+  atmosphere.draw(b, s, v);
+  stands.draw(s, v);
+  errands.draw(b, s, v);
   drawRiders(b, s, v);
   cars.draw(s, v);
   traffic.drawSignals(b, v.eye);

@@ -18,6 +18,7 @@
 #include "night/progress.h"
 #include "night/words.h"
 #include "people/life.h"
+#include "people/life_crowd.h"
 #include "people/looks.h"
 #include "places/beacons.h"
 #include "places/places.h"
@@ -29,6 +30,7 @@
 #include "traffic/traffic.h"
 #include "ui/dash.h"
 #include "vehicles/garage.h"
+#include "weapons/arsenal.h"
 #include "world/events.h"
 #include "zombies/zombies.h"
 
@@ -151,7 +153,7 @@ bool Night::ask(NightWhy why) {
 }
 
 void Night::keys(const Input &in, float dt) {
-  if (in.hit[K_MEDKIT]) progress.medkit();
+  if (in.hit[K_MEDKIT] || (in.hit[K_HORN] && !hero.riding())) progress.medkit();
   if (!in.down[K_NIGHT])
     hold = 0;
   else if (hold >= 0 && !on()) {
@@ -439,7 +441,7 @@ void Night::killed(int kind, vec3 p, int weapon, bool head) {
   best = std::max(best, streak);
   streakT = STREAK;
   heads += head;
-  const bool close = weapon == WP_FISTS || weapon == WP_BAT;
+  const bool close = weapon >= 0 && isMelee(weapon);
   const float k = times() * (head ? 1.5f : 1.f) * (close ? 1.3f : 1.f);
   const int x = std::max(1, (int)(q.xp * k + .5f)), c = (int)(q.cash * k + .5f);
   xp += x;

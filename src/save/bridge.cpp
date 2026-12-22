@@ -37,6 +37,8 @@
 #include "save/saves.h"
 #include "ui/tally.h"
 #include "ui/front.h"
+#include "night/night.h"
+#include "night/progress.h"
 
 // ---- between the running game and the file ----------------------------------
 // take() reads everything SaveData knows out of the modules, apply() puts it back: he stands outside home, healthy and unknown to the police, and the phone is
@@ -50,6 +52,9 @@ void Saves::keep(SaveData &d) const {
   d.mute = ears.mute;
   d.view[0] = cam.mode;
   d.view[1] = mcam.mode;
+  d.every = night.every;
+  d.length = night.length;
+  d.gore = night.gore;
 }
 
 void Saves::options() const {
@@ -62,6 +67,9 @@ void Saves::options() const {
   ears.mute = d.mute;
   cam.mode = d.view[0];
   mcam.mode = d.view[1];
+  night.every = d.every;
+  night.length = d.length;
+  night.gore = d.gore;
   front.startHour = d.hour;
   hud.seeded = false;
 }
@@ -71,7 +79,7 @@ void Saves::anew() {
   start(false);
 }
 
-std::array<long, 10> Saves::marks() const {
+std::array<long, 12> Saves::marks() const {
   long w = 0;
   for (int k : missions.wanted) w |= 1L << k;
   return {(long)missions.done,
@@ -83,7 +91,9 @@ std::array<long, 10> Saves::marks() const {
           w,
           places.tapes,
           places.jumps,
-          places.spent};
+          places.spent,
+          night.nights + progress.lost * 1000L,
+          progress.jobs + progress.rank * 1000L};
 }
 
 SaveData Saves::take() const {
@@ -135,6 +145,16 @@ SaveData Saves::take() const {
   d.coach[0] = hud.hint;
   d.coach[1] = (int)hud.did;
   d.coach[2] = (int)std::min(99.f, hud.prompts);
+  d.xp = progress.xp;
+  d.ill = progress.infection;
+  d.kits = progress.medkits;
+  d.nights = night.nights;
+  d.lived = night.lived;
+  d.worn = night.worn;
+  d.next = night.on() ? -1 : night.next;
+  const int books[6] = {progress.dead, progress.heads, progress.bestStreak, progress.bestNight, progress.lost, progress.jobs};
+  std::copy(books, books + 6, d.books);
+  if (night.on() || night.phase == NP_DAWN) d.hour = 7;  // he wakes up in the morning, and the city is whole
   d.pinned = gDash.pinOn;
   d.pin[0] = gDash.pin.x;
   d.pin[1] = gDash.pin.z;
@@ -190,10 +210,24 @@ void Saves::apply(const SaveData &d) {
   places.freebie = places.camOn = places.wasUp = false;
   places.rageT = 0;
   places.rageSum = 0;
+  night.clear();
+  progress = Progress();
+  progress.xp = d.xp;
+  while (progress.rank < Progress::RANK_MAX && d.xp >= Progress::need(progress.rank + 1)) progress.rank++;
+  progress.infection = d.ill;
+  progress.medkits = d.kits;
+  progress.dead = d.books[0], progress.heads = d.books[1], progress.bestStreak = d.books[2];
+  progress.bestNight = d.books[3], progress.lost = d.books[4], progress.jobs = d.books[5];
+  night.nights = d.nights;
+  night.lived = d.lived;
+  night.worn = d.worn;
+  night.rearm();
+  if (d.next >= 0 && Night::EVERY[night.every]) night.next = std::max(90.f, d.next);  // never straight away
   police.clear();
   hero.dead = hero.busted = false;
   hero.deadT = hero.heat = hero.aim = 0;
-  hero.hp = hero.stamina = 1;
+  hero.hp = progress.cap();
+  hero.stamina = 1;
   hero.cash = d.cash;
   hero.armor = d.armor;
   hero.weapon = d.weapon;

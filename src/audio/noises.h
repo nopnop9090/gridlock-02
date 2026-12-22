@@ -29,10 +29,12 @@ struct Noises : Foley {
   }
 
   std::vector<Wave> city(int kind);
+  std::vector<Wave> dark(int kind);  // zombie time, night_sounds.cpp
   void jingle(std::vector<Wave> &out, bool won);
   static float noteHz(int m) { return 440 * powf(2, (m - 69) / 12.f); }
   std::vector<Wave> get(int kind) {
     std::vector<Wave> o = city(kind);
+    if (o.empty()) o = dark(kind);
     return o.empty() ? make(kind) : o;
   }
 };

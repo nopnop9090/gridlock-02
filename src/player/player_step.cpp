@@ -38,6 +38,7 @@
 #include "skate/skater_step.h"
 #include "player/player.h"
 #include "night/night.h"
+#include "night/progress.h"
 
 // ---- knocked about ----------------------------------------------------------
 void Player::limp(const Input &in, float dt) {
@@ -131,6 +132,13 @@ void Player::ending(float dt) {
   hero.cash -= std::min(hero.cash / 2, std::max(100L, std::min(500L, hero.cash / 10)));
   arsenal.died(lostNight || night.on());
   lostNight = false;
+  if (night.on()) {  // he wakes up in the morning, not as good as new
+    night.died();
+    progress.medkits /= 2;
+    hero.hp = std::min(.5f, progress.cap());
+  } else
+    hero.hp = progress.cap();
+  progress.use = -1;
   W.stream(q.p, {0, 0, 0}, true);
   vec3 p = freeNear(q.p, q.p.y + 1.2f);
   toFoot(p, q.yaw);
@@ -402,6 +410,7 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
     if (aimW > .02f) aimPose(o, aimDir, hero.weapon == WP_SMG, aimW, kick);
     return o;
   }
+  if (progress.use >= 0 && act == A_MOVE && len(hv) < 1.2f) return poseBody(b, hero.yaw, keyAt(CL_WATCH, .45f + .55f * sinf(progress.use * 2.1f)), look, grip);
   if (idleClip >= 0 && act == A_MOVE) return poseBody(b, hero.yaw, keyAt(idler(), actT), look, grip);
   BodyIn o = moveBody(b, hero.yaw, m, look, clock);
   float gl = 0, gr = 0;

@@ -1,4 +1,5 @@
 // GRIDLOCK '02 - the HUD: figures, keys, dials
+#include "night/night_hud.h"
 #include "ui/hud.h"
 
 #include <algorithm>
@@ -329,6 +330,7 @@ void Hud::corner(float dt) {
     y += h + 8;
   };
   bar(IC_HEART, hpA, 0xff5546, 11.5f, hero.hp < .28f || hurtT < .3f);
+  nightHud.bite(xr - bw, y - 19.5f, bw - 5, 11.5f);
   if (hero.armor > .005f) bar(IC_SHIELD, hero.armor, 0x86c8ff, 11.5f, false);
   if (hero.stamina < .97f && !hero.riding()) {
     ink.box(xr - bw, y - 2, bw, 4, 2, C(Ink::NIGHT, .7f));
@@ -359,6 +361,8 @@ void Hud::corner(float dt) {
     }
     y += 34 * heatA;
   }
+  y += nightHud.kits(xr, y);
+  y += nightHud.later(xr, y);
   take(xr - 205, 16, 220, y - 12);
   cornerY = y;
 }

@@ -113,6 +113,7 @@ void Mixer::chunk(float *L, float *Rr, int n) {
   }
   board(n, ease);
   places(n, ease);
+  dark(n, ease);
   chance(dt);
   vehicles(n);
   tunes(n, ease);
@@ -222,6 +223,46 @@ void Mixer::chunk(float *L, float *Rr, int n) {
     };
     L[i] = ceil(l * lim);
     Rr[i] = ceil(r * lim);
+  }
+}
+
+// ---- zombie time: something very large, very low, and the blood in his ears ----
+template <class E>
+void Mixer::dark(int n, E &ease) {
+  const float d0 = am.dread, f0 = am.faint;
+  ease(am.dread, in.dread, 1.2f);
+  ease(am.faint, in.faint, 2);
+  if (am.dread < .003f && am.faint < .003f) return;
+  const float inv = 1.f / n, slowly = .5f + .5f * osc(lfo[1]), other = .5f + .5f * osc(lfo[4] + .3f);
+  // three tones that never quite agree; the nearer it is the further they slide apart
+  const float hz[4] = {41.2f - 2.5f * am.dread * slowly, 41.2f + 1.3f + 2 * am.dread, 61.4f - 4 * am.dread * other, 123.1f + 5 * am.dread * slowly};
+  groan.set(150 + 420 * am.dread * other, 2.2f);
+  breath.set(320 + 700 * am.dread * slowly, 1.4f);
+  const float beat = (1.05f + .75f * am.faint) / SR;
+  for (int i = 0; i < n; i++) {
+    const float u = (i + 1) * inv, d = d0 + (am.dread - d0) * u, f = f0 + (am.faint - f0) * u;
+    float x = 0;
+    for (int k = 0; k < 4; k++) {
+      dron[k] += hz[k] / SR;
+      if (dron[k] > 1) dron[k] -= 1;
+      const float y = osc(dron[k]);
+      x += k < 3 ? tanhf(y * (1.3f + 1.5f * d)) * .34f : y * .10f * d;
+    }
+    const float air = groan.bp(nz()) * .5f, b2 = breath.bp(nz()) * (.06f + .20f * d * other);
+    x = (x + air * .35f * d) * d * d * .30f;
+    wl[i] += x + b2 * d * .10f * (1 - other);
+    wr[i] += x + b2 * d * .10f * other;
+    if (f > .002f) {
+      pulse += beat;
+      if (pulse > 1) pulse -= 1;
+      auto thump = [&](float at) {
+        const float q = (pulse - at) / (beat * SR);
+        return q < 0 || q > .4f ? 0.f : expf(-q * 17) * osc(q * 47 + .9f * (1 - expf(-q * 30))) * std::min(1.f, q * 200);
+      };
+      const float y = (thump(0) + .7f * thump(.24f)) * f * .62f;
+      wl[i] += y;
+      wr[i] += y;
+    }
   }
 }
 

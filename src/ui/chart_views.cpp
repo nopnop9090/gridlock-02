@@ -156,8 +156,8 @@ void Chart::routing(float dt, vec3 from, vec3 head) {
 // ---- blips ------------------------------------------------------------------
 int Chart::iconOf(int b) {
   static const int k[] = {IC_DOT,    IC_FLAG, IC_PHONE, IC_COP,  IC_CAR,   IC_SPRAY, IC_PISTOL, IC_CROSS,
-                          IC_SHIELD, IC_JOB,  IC_RAMP,  IC_CASH, IC_SKULL, IC_SMILE, IC_BOARD};
-  return b >= 0 && b < 15 ? k[b] : (int)IC_DOT;
+                          IC_SHIELD, IC_JOB,  IC_RAMP,  IC_CASH, IC_SKULL, IC_SMILE, IC_BOARD, IC_CROSS};
+  return b >= 0 && b < 16 ? k[b] : (int)IC_DOT;
 }
 
 void Chart::blip(float x, float y, const Blip &b, float t, float sz, float dy, float a) {

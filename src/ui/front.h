@@ -18,7 +18,7 @@
 #include "ui/tally.h"
 
 struct Front {
-  enum Page { HOME, KEYS, OPTIONS, STATS, CHART } page = HOME;
+  enum Page { HOME, KEYS, OPTIONS, STATS, CHART, DEPOT_, CLINIC_ } page = HOME;
   int sel = 0, opt = 0, tab = GU_FOOT;
   float t = 0, pageT = 0;
   bool quit = false, title = true, direct = false, asked = false;
@@ -55,7 +55,7 @@ struct Front {
     return h < 5 ? 6 : h < 7.5f ? 0 : h < 11 ? 1 : h < 14 ? 2 : h < 17.6f ? 3 : h < 19.6f ? 4 : h < 23 ? 5 : 6;
   }
   void option(int i, int d);
-  inline static const int OPT_N = 6;
+  inline static const int OPT_N = 9;
   std::string optValue(int i) const;
 
   // ---- handling. Returns what the game should do ----
@@ -70,6 +70,8 @@ struct Front {
   void go(Page p);
   void openPause();
   void openMap(bool fromGame);
+  void enter(Page p);    // the counter of a shop, from the game and back into it
+  bool called = false;   // enter() has been called: the game stands still from the next frame on
   int over() const;
   Act steer(Input &in, float dt);
   float valueX = 0;

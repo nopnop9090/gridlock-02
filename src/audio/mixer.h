@@ -40,6 +40,7 @@ struct Scene {
   float wall[6] = {60, 60, 60, 60, 60, 60}, street = .8f;  // metres to the facades around the listener; how much of the sky line is closed
   float inside = 0, radio = 0, radioPan = 0, radioDull = 0,
         theme = 0;  // inside: 1 in a shut car. radio: how loud the car's set is from here. theme: the tape as music of the title, from no place at all
+  float dread = 0, faint = 0;                 // zombie time: how near it is; how close the hero is to the end
   float slow = 1, tape = 1, master = .85f;  // pitch of the world in slow motion, speed of the music
 };
 
@@ -91,10 +92,12 @@ struct Mixer {
   Svf fr[6], fg[9], fw[6], fc[6], fm[3], fair;
   float drift[6] = {}, chat[6] = {}, hall[LINES][HALL] = {}, hallLp[LINES] = {}, hallAt[LINES] = {}, hallT = 0;
   int hallW = 0;
-  Svf rumble[2];
+  Svf rumble[2], groan, breath;
+  float dron[4] = {}, pulse = 0;
   Ride ride[RIDES];
   Siren siren[3];
   struct Amb {
+    float dread = 0, faint = 0;
     float hum = 0, crowd = 0, crowdPan = 0, leaves = 0, water = 0, crickets = 0, wind = 0, fall = 0, rain = 0, roof = 0, steam = 0, steamPan = 0, inside = 0,
           street = .5f, sub = 0, heli = 0, hydPan = 0, founPan = 0, radio = 0, radioPan = 0, radioDull = 0;
   } am;
@@ -131,6 +134,8 @@ struct Mixer {
   void board(int n, E &ease);
 
   // ---- water, steam and people that stand somewhere ----
+  template <class E>
+  void dark(int n, E &ease);
   template <class E>
   void places(int n, E &ease) {
     const float dt = n / SR, inv = 1.f / n;
