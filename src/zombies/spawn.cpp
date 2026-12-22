@@ -89,7 +89,7 @@ void Horde::burstOut(Zom &a, int how) {
     b->w = r.dir() * 9.f;
     fx.dust(g, {0, 2.2f, 0}, 1.4f);
     for (int i = 0; i < 4; i++) fx.smoke(g, {r.r(-.4f, .4f), r.r(.8f, 1.8f), r.r(-.4f, .4f)}, .5f, .1f, 1.8f);
-    noiseAt(SX_Z_LID, g, .9f, r.r(.85f, 1.1f));
+    cry(SX_Z_LID, g, .9f, r.r(.85f, 1.1f));
   } else if (how == 1) {
     fx.mark(g, {0, 0, 0}, 0, 1, SF_ASPHALT, .62f);
     for (int i = 0; i < 9; i++) {
@@ -98,7 +98,7 @@ void Horde::burstOut(Zom &a, int how) {
     }
     fx.burst(g, {0, 2.4f, 0}, 26, 2.2f, {.13f, .095f, .06f}, .9f, .030f, Fx::DROP, 9.8f, 1);
     fx.dust(g, {0, 1.4f, 0}, 1.6f);
-    noiseAt(SX_Z_EARTH, g, .8f, r.r(.85f, 1.1f));
+    cry(SX_Z_EARTH, g, .8f, r.r(.85f, 1.1f));
   } else if (how == 3 && a.p.y < waterY(a.p.x + cosf(a.yaw) * -1.2f, a.p.z + sinf(a.yaw) * -1.2f) + 6)
     fx.splash(a.p - yawDir(a.yaw) * 1.2f, .5f);
 }

@@ -113,13 +113,16 @@ struct Horde {
   long tick = 0;
   int ids = 0, alive = 0, holders = 0;
   bool hand = false;       // a script put them there: they stay although it is day
-  float debt = 0, wait = 0, holdT = 0, held = 0, gore = 2, spoke = 0, sayT = 6, murmur = 0;
+  float debt = 0, wait = 0, holdT = 0, held = 0, spoke = 0, sayT = 6, murmur = 0;
   int mash = 0, said = -1;
   struct Turned {
     int npc, id;
     float t;
   };
   std::vector<Turned> turned;  // bitten people, and when they get up again
+  std::vector<vec4> told;      // explosions that have already been dealt with: place and time
+  bool still = false;          // a script wants to look at them
+  float throat[9] = {}, blows = 0;  // when each of the voices that may sound at once is done; how many other noises lately
   float ms[3] = {};            // what stepping, posing and recording cost lately
 
   Zom *spawn(int kind, vec3 p, float yaw, int body = -1);  // null when the place is full
@@ -163,6 +166,9 @@ struct Horde {
   Skel skelOf(const Zom &a) const;
   vec3 chest(const Zom &a) const;
   void say(int line);
+  void cry(int sfx, vec3 p, float vol, float pitch = 1);  // noiseAt, with a limit on how many sound at once
+  void turn(float dt);                                    // the bitten get up again
+  void fade(Zom &a, int i, float dt);                     // corpses and ash
 };
 inline Horde horde;
 

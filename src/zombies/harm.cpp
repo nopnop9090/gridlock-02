@@ -23,20 +23,20 @@ vec3 Horde::chest(const Zom &a) const {
 }
 
 void Horde::splat(vec3 p, float rad, float k) {
-  if (gore <= 0) return;
-  fx.blood(p, rad * (gore > 1 ? 1 : .6f), k, false);
+  if (zombies.gore <= 0) return;
+  fx.blood(p, rad * (zombies.gore > 1 ? 1 : .6f), k, false);
 }
 
 void Horde::bleed(vec3 p, vec3 dir, float k) {  // mist, drops, and what lands on the ground and the wall behind
-  if (gore <= 0) return;
-  const int n = (int)((gore > 1 ? 9 : 4) * k) + 1;
+  if (zombies.gore <= 0) return;
+  const int n = (int)((zombies.gore > 1 ? 9 : 4) * k) + 1;
   fx.burst(p, dir * .8f + vec3{0, .4f, 0}, n, 1.3f, {.20f, .012f, .010f}, .42f, .075f * (1 + .3f * k), Fx::VAPOUR, .8f, .55f);
   fx.burst(p, dir * 2.2f + vec3{0, 1.1f, 0}, n * 2, 2.6f, {.26f, .010f, .008f}, .95f, .013f, Fx::DROP, 9.8f, .9f);
   if (r.chance(.75f)) {
     vec3 g = p + flat(dir) * r.r(.1f, .9f) + vec3{r.r(-.3f, .3f), 0, r.r(-.3f, .3f)};
     splat(g, r.r(.10f, .26f) * sqrtf(k), .85f);
   }
-  if (gore > 1 && dot(dir, dir) > .2f) {
+  if (zombies.gore > 1 && dot(dir, dir) > .2f) {
     const vec3 d = norm(dir + r.dir() * .25f);
     int sol = -1;
     const float t = W.ray(p, d, 3.2f, true, &sol);
@@ -105,11 +105,10 @@ void Horde::sever(Zom &a, int what, vec3 dv) {
     if (what == ZL_HEAD && a.lost & ZL_HAT) bones &= ~B(ZB_HAT);
     if (what == ZL_HEAD && a.lost & ZL_JAW) bones &= ~B(ZB_JAW);
     const bool gear = what == ZL_HAT || what == ZL_VEST, bare = what == ZL_HAT && !(a.kind == ZK_RIOT || zomBodies.look[a.dress.body].hatT || a.dress.body == ZY_MASCOT || a.dress.body == ZY_BRIDE || a.dress.body == ZY_LIBERTY);
-    if (!bare && (gear || gore > 1)) {
+    if (!bare && (gear || zombies.gore > 1)) {
       const float u = what == ZL_HEAD || gear ? 0.f : .5f;
       const vec3 p = lerp(k.j[q.joint], k.j[q.joint2], u);
       ZomBit *b = newBit(ZomBit::LIMB, p, a.v * .6f + dv * r.r(.35f, .8f) + vec3{r.r(-1, 1), r.r(1.6f, 3.6f), r.r(-1, 1)}, q.r * a.scale);
-      b->dress = a.dress;
       b->worn = a.worn;
       b->only = bones;
       b->c = lerp(rest.j[q.joint], rest.j[q.joint2], u);
@@ -125,7 +124,7 @@ void Horde::sever(Zom &a, int what, vec3 dv) {
     }
     if (!gear) {
       bleed(k.j[q.joint], norm(dv + vec3{0, .3f, 0}), 1.6f);
-      noiseAt(SX_Z_RIP, k.j[q.joint], .7f, r.r(.9f, 1.15f));
+      cry(SX_Z_RIP, k.j[q.joint], .7f, r.r(.9f, 1.15f));
     }
     a.lost |= q.bit | q.with;
     if (a.kind == ZK_SKATER && what & ZL_LEGS) a.kind = ZK_SHAMBLER;
@@ -183,7 +182,7 @@ void Horde::die(int i, vec3 at_, vec3 dv, int weapon, int by, bool head) {
   a.glow = 0;
   a.prey = ZT_NOBODY;
   a.by = by;
-  noiseAt(SX_Z_DIE, a.p, .55f, a.kind == ZK_BRUTE ? .6f : zomFem(a.dress.body) ? r.r(1.2f, 1.4f) : r.r(.85f, 1.1f));
+  cry(SX_Z_DIE, a.p, .55f, a.kind == ZK_BRUTE ? .6f : zomFem(a.dress.body) ? r.r(1.2f, 1.4f) : r.r(.85f, 1.1f));
   const vec3 c = chest(a);
   if (a.kind == ZK_BLOATER) pop(i);
   if (a.kind == ZK_HERALD) {  // every lamp around goes with it
@@ -211,8 +210,8 @@ void Horde::die(int i, vec3 at_, vec3 dv, int weapon, int by, bool head) {
 void Horde::pop(int i) {
   Zom &a = z[i];
   const vec3 c = chest(a) - vec3{0, .15f, 0};
-  noiseAt(SX_Z_POP, c, 1.1f, r.r(.9f, 1.1f));
-  if (gore > 0) {
+  cry(SX_Z_POP, c, 1.1f, r.r(.9f, 1.1f));
+  if (zombies.gore > 0) {
     fx.burst(c, {0, 2, 0}, 46, 5.5f, {.24f, .02f, .012f}, .95f, .022f, Fx::DROP, 9.8f, 1.3f);
     fx.burst(c, {0, 1, 0}, 16, 2.2f, {.30f, .32f, .07f}, .55f, .30f, Fx::VAPOUR, .3f, 1.4f);
     splat(a.p, 1.9f, 1);
@@ -225,7 +224,7 @@ void Horde::pop(int i) {
       g.r = 3.1f;
       break;
     }
-  if (gore > 1)
+  if (zombies.gore > 1)
     for (int w : {ZL_ARM_L, ZL_ARM_R, ZL_HEAD, ZL_LEG_L})
       if (r.chance(.7f)) sever(a, w, r.dir() * 5.f + vec3{0, 3, 0});
   a.lost |= ZL_JAW;
@@ -253,7 +252,7 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
     if (a.rag >= 0) rag[a.rag].hit(at_, dv * std::min(1.f, 70.f / a.s().mass), 1 / 60.f);
     bleed(at_, dir, std::min(1.5f, .4f + dmg));
     a.part[part] += dmg;
-    if (gore > 1 && part != ZP_CHEST && a.part[part] > a.s().limb * 1.3f && r.chance(.6f)) {
+    if (zombies.gore > 1 && part != ZP_CHEST && a.part[part] > a.s().limb * 1.3f && r.chance(.6f)) {
       static const int W_[] = {ZL_HEAD, 0, ZL_ARM_L, ZL_ARM_R, ZL_LEG_L, ZL_LEG_R};
       sever(a, W_[part], dv);
     }
@@ -265,7 +264,7 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
   if (part == ZP_HEAD && a.hat > 0 && !(a.lost & ZL_HAT)) {
     a.hat -= dmg;
     fx.sparks(at_, dir * -4.f + vec3{0, 1.5f, 0}, 6);
-    noiseAt(SX_Z_ARMOR, at_, .75f, r.r(.9f, 1.15f));
+    cry(SX_Z_ARMOR, at_, .75f, r.r(.9f, 1.15f));
     if (a.hat <= 0) sever(a, ZL_HAT, dv + vec3{0, 3, 0});
     a.flinch = flat(dir) * .8f;
     if (a.st == ZS_STRIKE) state(a, ZS_ROAM);
@@ -275,11 +274,11 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
     a.vest -= dmg;
     d = dmg * .22f;
     fx.sparks(at_, dir * -3.f, 4);
-    noiseAt(SX_Z_ARMOR, at_, .6f, r.r(.7f, .9f));
+    cry(SX_Z_ARMOR, at_, .6f, r.r(.7f, .9f));
     if (a.vest <= 0) sever(a, ZL_VEST, dv + vec3{0, 2, 0});
   } else {
     bleed(at_, dir, std::min(2.2f, .5f + dmg));
-    noiseAt(SX_Z_FLESH, at_, std::min(.9f, .35f + dmg * .4f), r.r(.85f, 1.15f));
+    cry(SX_Z_FLESH, at_, std::min(.9f, .35f + dmg * .4f), r.r(.85f, 1.15f));
   }
   const float limb = s.limb;
   a.part[part] += dmg;
@@ -288,7 +287,7 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
   if (part >= ZP_ARM_L) d *= part >= ZP_LEG_L ? .45f : .35f;
   // ---- what comes off
   const bool cut = a.part[part] > limb * r.r(.85f, 1.25f);
-  if (cut && part >= ZP_ARM_L && gore > 0) {
+  if (cut && part >= ZP_ARM_L && zombies.gore > 0) {
     const bool lft = part == ZP_ARM_L || part == ZP_LEG_L, arm = part <= ZP_ARM_R;
     const int low = arm ? (lft ? ZL_FORE_L : ZL_FORE_R) : (lft ? ZL_SHIN_L : ZL_SHIN_R), all = arm ? (lft ? ZL_ARM_L : ZL_ARM_R) : (lft ? ZL_LEG_L : ZL_LEG_R);
     const bool whole = a.lost & low || r.chance(.45f) || dmg > limb * 1.6f;
@@ -304,14 +303,14 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
       return false;
     }
   }
-  if (part == ZP_HEAD && !(a.lost & ZL_JAW) && a.hp > d && gore > 0 && r.chance(.3f)) sever(a, ZL_JAW, dv);
+  if (part == ZP_HEAD && !(a.lost & ZL_JAW) && a.hp > d && zombies.gore > 0 && r.chance(.3f)) sever(a, ZL_JAW, dv);
   if (part == ZP_HEAD && a.hp > d) sever(a, ZL_HAT, dv + vec3{0, 2, 0});
   a.hp -= d;
   if (a.goalT <= 0 && by == DR_PLAYER) a.goal = hero.p, a.goalT = 12;
   a.hunts = true;
   if (a.hp <= 0) {
     const bool head = part == ZP_HEAD;
-    if (head && gore > 1 && !(a.lost & ZL_HEAD) && (dmg >= .6f || a.part[ZP_HEAD] > .9f || r.chance(.3f))) {
+    if (head && zombies.gore > 1 && !(a.lost & ZL_HEAD) && (dmg >= .6f || a.part[ZP_HEAD] > .9f || r.chance(.3f))) {
       if (r.chance(.55f))
         sever(a, ZL_HEAD, dv + vec3{0, 1.5f, 0});
       else {  // there is nothing left to fly
@@ -321,10 +320,10 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
         bleed(h, dir, 2.6f);
         bleed(h, dir * .4f + vec3{0, .8f, 0}, 2.f);
         for (int k = 0; k < 3; k++) newBit(ZomBit::CLOD, h, dv * .3f + r.dir() * 2.f + vec3{0, 2.5f, 0}, .02f)->scale = -.16f;  // below 0: of bone
-        noiseAt(SX_Z_RIP, h, .9f, .85f);
+        cry(SX_Z_RIP, h, .9f, .85f);
       }
     }
-    if (gore > 1 && dmg > 2.2f && part == ZP_CHEST)
+    if (zombies.gore > 1 && dmg > 2.2f && part == ZP_CHEST)
       for (int w : {ZL_ARM_L, ZL_ARM_R}) if (r.chance(.4f)) sever(a, w, dv);
     die(i, at_, dv, weapon, by, head);
     return true;
@@ -354,7 +353,7 @@ void Horde::limps(float dt) {  // sixty times a second is enough for the dead
     a.p.y = std::max(W.ground(a.p.x, a.p.z, a.p.y + .3f).y, a.p.y - 1.f);
     a.v = g.vel(dt * 2);
     if (g.slam > 7.5f) {
-      noiseAt(SX_Z_BONE, a.p, sat(g.slam / 16), r.r(.8f, 1.1f));
+      cry(SX_Z_BONE, a.p, sat(g.slam / 16), r.r(.8f, 1.1f));
       splat(a.p, .3f + g.slam * .02f, .9f);
       if (a.st == ZS_DOWN && g.slam > 13) die(i, a.p, {0, 0, 0}, -1, a.by, false);
       else if (a.st == ZS_DOWN && g.slam > 9 && !(a.lost & ZL_LEGS) && r.chance(.4f)) sever(a, r.chance(.5f) ? ZL_SHIN_L : ZL_SHIN_R, {0, 1, 0});
@@ -433,7 +432,7 @@ void Horde::bits(float dt) {
     if (b.p.y - b.r < g) {
       b.p.y = g + b.r;
       if (b.v.y < -1.2f) {
-        noiseAt(b.what == ZomBit::LID ? SX_Z_LID : b.what == ZomBit::ROCK ? SX_DEBRIS : b.what == ZomBit::BOARD ? SX_DROP : b.what == ZomBit::LIMB ? SX_Z_FLESH : SX_STEP_SOFT, b.p, sat(-b.v.y * .10f), r.r(.8f, 1.2f));
+        cry(b.what == ZomBit::LID ? SX_Z_LID : b.what == ZomBit::ROCK ? SX_DEBRIS : b.what == ZomBit::BOARD ? SX_DROP : b.what == ZomBit::LIMB ? SX_Z_FLESH : SX_STEP_SOFT, b.p, sat(-b.v.y * .10f), r.r(.8f, 1.2f));
         if (b.what == ZomBit::LIMB && b.drip > 0) splat(b.p, r.r(.10f, .24f), .9f);
         if (b.what == ZomBit::ROCK) {
           fx.dust(b.p, {0, .6f, 0}, .8f);

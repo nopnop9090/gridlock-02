@@ -17,6 +17,7 @@ struct ZomHit {
 };
 
 struct Zombies {
+  float gore = 2;              // 0 no blood and nothing comes off, 1 a little of both, 2 all of it. The only place that decides
   void init();                 // meshes, once, with a GL context
   void clear();                // all gone at once
   void crumble();              // daylight: those that are left fall to ash within a few seconds

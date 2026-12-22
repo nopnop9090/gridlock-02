@@ -48,6 +48,7 @@ void Mixer::spawn(int t, float vol, float pan, float pitch, int wait, int var, f
             : t == SX_SHOT || t == SX_SMG                                        ? loudEcho[1]
             : t == SX_CRASH || t == SX_BACKFIRE                                  ? loudEcho[2]
             : t == SX_SCREAM || t == SX_WHISTLE || t == SX_GLASS || t == SX_RICO ? loudEcho[3]
+            : t >= SX_Z_SCREECH && t <= SX_Z_HERALD                              ? loudEcho[3]
                                                                                  : 0;
 }
 

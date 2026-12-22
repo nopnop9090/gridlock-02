@@ -13,6 +13,7 @@
 #include "physics/debris.h"
 #include "places/beacons.h"
 #include "player/player_step.h"
+#include "police/police.h"
 #include "render/fx.h"
 #include "ui/dash.h"
 #include "vehicles/car_solid.h"
@@ -73,10 +74,10 @@ void Horde::hear() {
       case EV_EXPLODE: {
         zombies.noise(e.p, 130);
         // an exploding car hurts them, unless blast() has already been told about this one
-        bool told = false;
-        for (const auto &q : told_)
-          if (gTime - q.w < .2f && gTime >= q.w && len(vec3{q.x, q.y, q.z} - e.p) < 4) told = true;
-        if (!told) zombies.blast(e.p, 7.5f, 1, e.by);
+        bool known = false;
+        for (const auto &q : told)
+          if (gTime - q.w < .2f && gTime >= q.w && len(vec3{q.x, q.y, q.z} - e.p) < 4) known = true;
+        if (!known) zombies.blast(e.p, 7.5f, 1, e.by);
         break;
       }
       default: break;
@@ -175,7 +176,7 @@ void Horde::move(Zom &a, vec3 want, float speed, float dt) {
       noiseAt(SX_THUD, a.p, .55f, .55f);
       if (len(a.p - hero.p) < 12) player.shake = std::max(player.shake, .10f * (1 - len(a.p - hero.p) / 13));
     } else if (r.chance(.5f))
-      noiseAt(a.sp > 2.5f ? SX_STEP : SX_Z_SHUFFLE, a.p, .20f + .05f * a.sp, r.r(.8f, 1.15f));
+      cry(a.sp > 2.5f ? SX_STEP : SX_Z_SHUFFLE, a.p, .20f + .05f * a.sp, r.r(.8f, 1.15f));
     if (a.lost & (ZL_ARMS | ZL_LEGS) && r.chance(.22f)) splat(a.p + yawDir(a.yaw) * -.2f, r.r(.05f, .15f), .8f);
   }
 }
@@ -210,11 +211,11 @@ void Horde::fallOrStand(Zom &a, float dt) {
     state(a, ZS_ROAM);
   else if (hit > 14.5f) {
     splat(a.p, .8f, 1);
-    noiseAt(SX_Z_BONE, a.p, 1, .8f);
+    cry(SX_Z_BONE, a.p, 1, .8f);
     limpen(a, a.v + vec3{0, -3, 0}, r.dir() * 2.f, true);
     a.glow = 0;
   } else if (hit > 6.2f) {
-    noiseAt(SX_Z_BONE, a.p, .5f, 1);
+    cry(SX_Z_BONE, a.p, .5f, 1);
     if (hit > 9.5f && r.chance(.5f)) sever(a, r.chance(.5f) ? ZL_SHIN_L : ZL_SHIN_R, {0, 1, 0});
     limpen(a, a.v * .8f + vec3{0, -1, 0}, r.dir() * 1.5f, false);
   } else
@@ -234,9 +235,10 @@ void Horde::strike(Zom &a) {  // the moment the blow lands
     if (a.prey >= 0) {
       auto &n = life.npc[a.prey];
       life.hit(a.prey, n.p + vec3{0, 1.25f, 0}, f * (a.kind == ZK_BRUTE ? 7.f : n.hp < .5f ? 2.6f : 1.6f) + vec3{0, .3f, 0}, .30f * worn);
+      n.by = -1;  // not the player's doing
       bleed(n.p + vec3{0, 1.3f, 0}, f, 1);
-      noiseAt(SX_Z_BITE, n.p, .7f, r.r(.9f, 1.1f));
-      if (n.rag >= 0 || n.hp <= 0) {
+      cry(SX_Z_BITE, n.p, .7f, r.r(.9f, 1.1f));
+      if (n.rag >= 0 || n.hp <= 0 || (a.prey >= NPC_N && police.a[a.prey - NPC_N].out)) {
         bool known = false;
         for (auto &t : turned) known |= t.npc == a.prey && t.id == n.id;
         if (!known && turned.size() < 24) turned.push_back({a.prey, n.id, r.r(5, 11)});
@@ -262,13 +264,13 @@ void Horde::strike(Zom &a) {  // the moment the blow lands
     if (hero.mode == PM_BIKE || hero.mode == PM_BOARD) {  // off with him
       hero.hurt(s.dmg * .6f);
       if (len(hero.v) < 9 || a.kind == ZK_BRUTE) player.thrown(hero.v * .4f + f * 2.4f + vec3{0, 1.6f, 0}, {0, 1, 0});
-      noiseAt(SX_Z_FLESH, hand, .7f);
+      cry(SX_Z_FLESH, hand, .7f);
       return;
     }
     const bool bite = a.blow == 3;
     hero.hurt(s.dmg * worn * (bite ? 1.15f : .8f) * (hero.mode == PM_RAGDOLL ? .6f : 1));
     if (bite) progress.bitten(s.bite);
-    noiseAt(bite ? SX_Z_BITE : SX_Z_FLESH, hand, .8f, r.r(.9f, 1.1f));
+    cry(bite ? SX_Z_BITE : SX_Z_FLESH, hand, .8f, r.r(.9f, 1.1f));
     bleed(hero.p + vec3{0, 1.2f, 0}, -f, .5f);
     player.shake = std::max(player.shake, a.kind == ZK_BRUTE ? .8f : .28f);
     if (a.kind == ZK_BRUTE)
@@ -297,7 +299,7 @@ void Horde::strike(Zom &a) {  // the moment the blow lands
   } else if (sol >= 0) {
     at = o + f * t;
     wreckage.hit(at, f, force, sol, -1);
-    noiseAt(SX_Z_HAMMER, at, a.kind == ZK_BRUTE ? 1.f : .5f, r.r(.8f, 1.2f));
+    cry(SX_Z_HAMMER, at, a.kind == ZK_BRUTE ? 1.f : .5f, r.r(.8f, 1.2f));
     if (a.kind == ZK_BRUTE) {
       fx.dust(at, f * -1.f, 1);
       player.shake = std::max(player.shake, .25f * smooth(20, 5, len(hero.p - at)));
@@ -316,7 +318,7 @@ void Horde::herald(Zom &a, float dt) {
   if (sayT < 0 && d < 55 && a.st == ZS_ROAM) {
     say(-1);
     sayT = r.r(10, 17);
-    noiseAt(SX_Z_HERALD, a.p + vec3{0, 1.8f, 0}, 1.2f, r.r(.92f, 1.04f));
+    cry(SX_Z_HERALD, a.p + vec3{0, 1.8f, 0}, 1.2f, r.r(.92f, 1.04f));
     state(a, ZS_SPEAK, 3.6f);
     debt += 2;
   }
@@ -340,10 +342,10 @@ void Horde::voice(Zom &a, float dt) {  // few at a time: a horde is a carpet of 
   const bool fem = zomFem(a.dress.body), near = a.prey == ZT_HERO && a.sees;
   const float p = (fem ? 1.28f : 1.f) * r.r(.9f, 1.1f) / a.scale;
   const vec3 m = chest(a);
-  if (a.lost & ZL_JAW || a.kind == ZK_BLOATER) noiseAt(SX_Z_GURGLE, m, .75f, p);
-  else if (a.kind == ZK_BRUTE) noiseAt(SX_Z_ROAR, m, .8f, r.r(.85f, 1.f));
-  else if (a.kind == ZK_RUNNER || a.kind == ZK_SKATER) noiseAt(near ? SX_Z_SCREECH : SX_Z_GROWL, m, .8f, p);
-  else noiseAt(near && r.chance(.5f) ? SX_Z_GROWL : SX_Z_GROAN, m, .75f, p);
+  if (a.lost & ZL_JAW || a.kind == ZK_BLOATER) cry(SX_Z_GURGLE, m, .75f, p);
+  else if (a.kind == ZK_BRUTE) cry(SX_Z_ROAR, m, .8f, r.r(.85f, 1.f));
+  else if (a.kind == ZK_RUNNER || a.kind == ZK_SKATER) cry(near ? SX_Z_SCREECH : SX_Z_GROWL, m, .8f, p);
+  else cry(near && r.chance(.5f) ? SX_Z_GROWL : SX_Z_GROAN, m, .75f, p);
 }
 
 void Horde::feelFire(Zom &a, int i, float dt) {
@@ -439,7 +441,7 @@ void Horde::think(Zom &a, int i, float dt) {
       a.v = {};
       if (r.chance(dt * 1.2f)) {
         const vec3 q = a.p + yawDir(a.yaw) * .4f + vec3{0, .2f, 0};
-        noiseAt(SX_Z_BITE, q, .45f, r.r(.8f, 1.1f));
+        cry(SX_Z_BITE, q, .45f, r.r(.8f, 1.1f));
         bleed(q, {0, .6f, 0}, .5f);
       }
       if (a.t > a.span || (a.sees && len(a.p - hero.p) < 4)) state(a, ZS_ROAM), a.prey = ZT_HERO;
@@ -451,7 +453,7 @@ void Horde::think(Zom &a, int i, float dt) {
       a.yaw = wrapPi(a.yaw + clampf(wrapPi(toYaw(hero.p - a.p) - a.yaw), -2 * dt, 2 * dt));
       if (a.st == ZS_SCREAM && !a.struck && a.t > a.span * .16f) {
         a.struck = true;
-        noiseAt(SX_Z_SCREAM, chest(a), 1.2f, r.r(.95f, 1.05f));
+        cry(SX_Z_SCREAM, chest(a), 1.2f, r.r(.95f, 1.05f));
         zombies.noise(a.p, 85);
         debt += 5;
         for (Zom &b : z)
@@ -482,7 +484,7 @@ void Horde::think(Zom &a, int i, float dt) {
       ZomBit *b = newBit(ZomBit::ROCK, o, e / T + vec3{0, 4.9f * T, 0} + r.dir() * .7f, .24f);
       b->by = -9;
       b->scale = r.r(2.4f, 3.4f);
-      noiseAt(SX_Z_ROAR, o, .9f, 1.1f);
+      cry(SX_Z_ROAR, o, .9f, 1.1f);
       noiseAt(SX_WHOOSH, o, .7f, .7f);
     }
     if (a.t > a.span) state(a, ZS_ROAM);
@@ -509,7 +511,7 @@ void Horde::think(Zom &a, int i, float dt) {
       a.struck = true;
     } else if (a.sol >= 0 && a.wallT > .05f) {
       wreckage.hit(a.p + vec3{0, 1, 0} + f * .7f, f, 24, a.sol, -1);
-      noiseAt(SX_Z_HAMMER, a.p, 1, .6f);
+      cry(SX_Z_HAMMER, a.p, 1, .6f);
       player.shake = std::max(player.shake, .4f * smooth(26, 5, len(hero.p - a.p)));
       a.flinch = -f;
       a.cool = 1.4f;
@@ -547,7 +549,7 @@ void Horde::think(Zom &a, int i, float dt) {
       a.cool = 1.25f / rage;
       hero.hurt(s.dmg * .55f);
       progress.bitten(s.bite * .6f);
-      noiseAt(SX_Z_BITE, chest(a), .8f, r.r(.9f, 1.1f));
+      cry(SX_Z_BITE, chest(a), .8f, r.r(.9f, 1.1f));
       player.shake = std::max(player.shake, .22f);
       bleed(hero.p + vec3{0, 1.3f, 0}, -yawDir(a.yaw), .4f);
     }
@@ -586,7 +588,7 @@ void Horde::think(Zom &a, int i, float dt) {
     if (a.kind == ZK_BRUTE && fabsf(high) < 4) {
       if (gap > 6 && gap < 24 && r.chance(.55f) && fabsf(high) < 1.2f) {
         a.trick = r.r(5, 9);
-        noiseAt(SX_Z_ROAR, chest(a), 1.2f, .85f);
+        cry(SX_Z_ROAR, chest(a), 1.2f, .85f);
         a.yaw = toYaw(to);
         state(a, ZS_CHARGE, 2.8f);
         return;
@@ -709,7 +711,7 @@ void Horde::traffic(float) {  // cars, motorcycles, and whatever else rolls into
       if (a.st >= ZS_DEAD || a.st == ZS_DOWN) {  // over what already lies there
         if (a.spill >= 0 && len(flat(a.p - c.p)) < c.s().half.x && r.chance(.03f) && len(c.v) > 3) {
           bleed(a.p + vec3{0, .15f, 0}, norm(c.v), .9f);
-          noiseAt(SX_Z_FLESH, a.p, .5f, .7f);
+          cry(SX_Z_FLESH, a.p, .5f, .7f);
         }
         continue;
       }
@@ -733,7 +735,7 @@ void Horde::traffic(float) {  // cars, motorcycles, and whatever else rolls into
         player.thrown(hero.v * .7f + vec3{0, 2.5f, 0}, cross(vec3{0, 1, 0}, norm(hero.v)) * 2.f);
       if (c.driver == DR_PLAYER) player.shake = std::max(player.shake, std::min(.6f, close * .035f));
       noiseAt(close > 9 ? SX_CRASH : SX_THUD, at_, std::min(1.f, close * .06f), 1.25f);
-      noiseAt(SX_Z_BONE, at_, std::min(1.f, .2f + close * .05f), r.r(.8f, 1.1f));
+      cry(SX_Z_BONE, at_, std::min(1.f, .2f + close * .05f), r.r(.8f, 1.1f));
       const vec3 dv = f * (close * .75f) + flat(cv) * .35f + vec3{0, 1.2f + close * .16f, 0};
       bleed(at_, norm(dv), std::min(3.f, .5f + close * .13f));
       for (int k = 0; k < (int)(close * .22f); k++) splat(a.p + flat(cv) * r.r(.02f, .16f), r.r(.10f, .34f), .9f);
@@ -744,7 +746,7 @@ void Horde::traffic(float) {  // cars, motorcycles, and whatever else rolls into
         else if (close > 8) limpen(a, dv * .5f, r.dir() * 1.5f, false);
         continue;
       }
-      if (close > 15 && gore > 1)
+      if (close > 15 && zombies.gore > 1)
         for (int w : {ZL_ARM_L, ZL_LEG_R, ZL_ARM_R, ZL_LEG_L})
           if (r.chance((close - 13) * .045f)) sever(a, w, dv);
       a.by = by;
@@ -767,7 +769,7 @@ void Horde::traffic(float) {  // cars, motorcycles, and whatever else rolls into
       const float v = len(hero.v);
       const vec3 f = norm(flat(hero.v));
       bleed(a.p + vec3{0, 1, 0}, f, .8f);
-      noiseAt(SX_Z_BONE, a.p, .8f);
+      cry(SX_Z_BONE, a.p, .8f);
       if (v > 6.5f && a.kind != ZK_BRUTE && a.kind != ZK_BLOATER)
         limpen(a, f * (v * .7f) + vec3{0, 1.8f, 0}, cross(vec3{0, 1, 0}, f) * 2.f, false), player.shake = std::max(player.shake, .3f);
       else {
