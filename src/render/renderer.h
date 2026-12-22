@@ -63,8 +63,11 @@ struct Renderer {
   void light(vec3 p, vec3 col, float r, vec3 d = {0, 0, 0}, float cone = 0) { lights.push_back({p, col, r, d, cone}); }
 
   std::vector<vec3> bulbs;
+  vec4 nameInAtlas;           // where the sign atlas holds the name that the video boards show in zombie time
+  float ill = 0, beat = 0;    // the player is infected, badly hurt: colours at the edge of the picture. Set every picture, 0 in replays
   void lamp(vec3 p) { bulbs.push_back(p); }  // the standard sodium street lamp; p: its bulb
   void lampLights(vec3 eye);
+  static float failing(vec3 p);
 
   void init(const std::function<void(float)> &show);
   void makeNoise();

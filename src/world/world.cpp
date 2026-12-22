@@ -33,6 +33,7 @@
 #include "world/kit.h"
 #include "vehicles/bike_art.h"
 #include "places/beacons.h"
+#include "night/atmosphere.h"
 
 int Slots::take(int n) {
   if (n <= 0) return 0;
@@ -490,6 +491,7 @@ void World::init(const std::function<void(float)> &show) {  // show: told now an
   LawSigns::paint();
   paintBikes();
   paintPlaces();
+  paintNight();
   gAtlas.finish();
   show(.56f);
   cell.resize(GX * GZ);

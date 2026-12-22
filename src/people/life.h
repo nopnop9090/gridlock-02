@@ -263,6 +263,7 @@ struct Life {
   };  // mate: the figure he walks behind. to: where he would rather walk, to pass a lamp post
   Fig fig[FAR_N];
   int figs = 0;
+  float hush = 0;  // 0 as usual .. 1 nobody dares to be out: set every tick by zombie time
   float rIn = 60, rOut = 130, wantIn = 30, wantFar = 100;  // rIn: people live within, rOut: figures within
   vec3 spot(const WalkNet::Link &l, float s, float lat) const { return l.p + l.d * s + side(l.d) * lat; }
   static float figPhase(int kit, float s, float scale) { return kit & (FG_JOG | FG_RUN) ? s * TAU / strideOf(kit & FG_RUN ? 4.5f : 3.1f) : s * 4.75f / scale; }

@@ -1,4 +1,5 @@
 // GRIDLOCK '02 - cab fares, police work, races, laps, tricks, the export list
+#include "night/night.h"
 #include "missions/side_jobs.h"
 
 #include <algorithm>
@@ -646,7 +647,7 @@ void Missions::step(float dt) {
   callT = std::max(0.f, callT - dt);
   places.step(dt);
   sceneStep(dt);
-  if (!call.empty()) {
+  if (!call.empty() && night.phase == NP_DAY) {
     call.front().t -= dt;
     if (call.front().t <= 0 && gDash.line.size() < 3) {
       if (fabsf(gTime - rangT) > 5) snd.play(SX_PAGER, .5f);
@@ -717,8 +718,10 @@ void Missions::step(float dt) {
     script(dt);
   else if (cur >= TAXI)
     side(dt);
-  else
+  else if (night.phase == NP_DAY)
     idle(dt);
+  else  // nobody has work for him in zombie time
+    for (auto &h : host) h.on = false;
   if (police.cap <= 0 && hero.heat > 0) police.clear();
   if (face && gDash.goalOn && !talking()) {
     face = false;

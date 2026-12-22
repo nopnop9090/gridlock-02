@@ -189,6 +189,8 @@ void Life::poll() {
   for (rOut = 150; rOut > 90 && mass(rOut) - wantIn > FAR_N - 14; rOut -= 6) {
   }
   wantFar = std::min(FAR_N - 14.f, mass(rOut) - wantIn);
+  wantIn *= 1 - hush;
+  wantFar *= 1 - hush;
   pool.clear();
   float sum = 0;
   for (auto &u : v)

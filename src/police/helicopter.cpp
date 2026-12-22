@@ -32,6 +32,8 @@
 #include "audio/synth.h"
 #include "physics/debris.h"
 #include "ai/streets.h"
+#include "night/night.h"
+#include "night/progress.h"
 #include "police/police.h"
 #include "player/player.h"
 #include "player/player_step.h"
@@ -225,7 +227,8 @@ void Police::step(float dt) {
   if (hero.hp < hp0 - 1e-4f) hurtT = 0;
   hurtT += dt;
   hp0 = hero.hp;
-  if (hurtT > 9 && hero.hp > 0 && hero.hp < .5f && !hero.dead) hp0 = hero.hp = std::min(.5f, hero.hp + .035f * dt);  // he gets his breath back, up to half
+  const float breath = std::min(progress.cap(), night.lived ? .25f : .5f);  // since the first zombie time only a clinic closes wounds
+  if (hurtT > 9 && hero.hp > 0 && hero.hp < breath && !hero.dead) hp0 = hero.hp = std::min(breath, hero.hp + .035f * dt);  // he gets his breath back
   const bool red = fmodf(gTime, .7f) < .35f;
   if (hero.heat > 0) {
     for (auto &m : u)

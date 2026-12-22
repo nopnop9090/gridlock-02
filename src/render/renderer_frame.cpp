@@ -242,6 +242,11 @@ void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int out
   if (v.roll != 0) upv = qrot(qaxis(fwd, v.roll), upv);
   mat4 Vm = mLook(v.eye, v.at, upv), VP = P * Vm;
   environment();
+  {
+    const vec3 d = gEnv.it - v.eye;
+    const float L = len(d);
+    fr.it = gEnv.wide > 0 && L > 1 ? vec4{d.x / L, d.y / L, d.z / L, gEnv.wide / L} : vec4{0, 1, 0, 0};
+  }
   lampLights(v.eye);
   airLights(v.eye, fwd);
   gridLights(v.eye);
@@ -600,6 +605,8 @@ void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int out
   post.f("uFocus", v.focus);
   post.f("uFade", v.fade);
   post.f("uSat", v.sat);
+  post.f("uIll", ill);
+  post.f("uBeat", beat);
   post.f("uNear", nearZ);
   post.f("uFar", farZ);
   tri();

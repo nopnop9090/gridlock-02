@@ -1,4 +1,7 @@
-layout(std140) uniform Frame{ mat4 uSh[4]; vec4 uPal[18],uPud[16],uRip[8]; vec4 uSunT,uSunC,uSky,uMoon,uEnvA,uEnvB,uGridP,uFog,uRainP; mat4 uRainM; };
+layout(std140) uniform Frame{ mat4 uSh[4]; vec4 uPal[18],uPud[16],uRip[8]; vec4 uSunT,uSunC,uSky,uMoon,uEnvA,uEnvB,uGridP,uFog,uRainP; mat4 uRainM; vec4 uDoom,uIt,uName; };
+// zombie time. uDoom: how dark, how near it is, torn picture, share of video boards with the name on. uIt: where it is seen, angular radius. uName: the name in the atlas
+#define uDark uDoom.x
+#define uDread uDoom.y
 #define uSun uSunT.xyz
 #define uTime uSunT.w
 #define uSunCol uSunC.rgb
@@ -25,13 +28,15 @@ vec3 skyCol(vec3 d){
   vec3 c=mix(mix(uPal[1].rgb,uPal[0].rgb,a3),mix(uPal[3].rgb,uPal[2].rgb,a3*az),smoothstep(0.,.26,h)); c=mix(c,uPal[4].rgb,smoothstep(.12,.80,h));
   return c+uPal[5].rgb*(pow(s,7.)*.42+pow(s,80.)*1.1);
 }
+// Zombie time puts the lights out block by block, each with a last flicker. 1: there is power at p, 0: there is none
+float powered(vec2 p){ if(uDark<=0.) return 1.; float h=.05+.80*h21(floor((p+vec2(8.,38.))/vec2(176.,76.))+3.7),k=smoothstep(h,h+.10,uDark); return k>=1.?0.:(1.-k)*mix(1.,step(.45,h11(floor(uTime*17.)+h*91.)),step(.001,k)); }
 // What a shiny surface at height y sees: sky, plus a believable street canyon near the horizon with its windows lit at night.
 vec3 envAt(vec3 d,float rough,float y){
   vec3 c=skyCol(vec3(d.x,abs(d.y),d.z));
   float az=atan(d.z,d.x)*9.; float id=floor(az); float top=(.16+.34*h11(id+3.))/(1.+max(y-6.,0.)*.016);
   float w=mix(.004,.25,rough), b=1.-smoothstep(top-w,top+w,d.y);
   vec2 g=vec2(fract(az)*5.,d.y*34.); vec2 f=abs(fract(g)-.5);
-  float win=smoothstep(.36+rough*.5,.30-rough*.8,max(f.x,f.y))*(1.-smoothstep(.05,.4,rough)), lit=step(1.-uHomes*.45,h21(floor(g)+id));
+  float win=smoothstep(.36+rough*.5,.30-rough*.8,max(f.x,f.y))*(1.-smoothstep(.05,.4,rough)), lit=step(1.-uHomes*.45*(1.-.9*uDark),h21(floor(g)+id));
   vec3 bc=mix(vec3(.15,.11,.09),vec3(.22,.19,.17),h11(id))*uPal[16].w; bc=mix(bc,vec3(.07,.09,.13)*uPal[16].w,win*.7);
   bc*=.65+.75*max(dot(normalize(d.xz+1e-4),-normalize(uSky.xz+1e-5)),0.); bc+=vec3(.55,.36,.20)*uGain*mix(uHomes*.10,win*lit*.5,1.-smoothstep(.05,.4,rough));
   c=mix(c,bc,b);

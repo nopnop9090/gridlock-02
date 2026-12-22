@@ -480,7 +480,7 @@ void Life::fill() {
 void Life::populate(float dt) {
   if (tick % 60 == 0) {
     tally();
-    staff(false);
+    if (hush < .5f) staff(false);
     for (auto &q : folk())
       if (q.on && q.lk >= 0) gWardrobe.worn[q.lk] = gTime;
     for (auto &q : fig)
@@ -488,6 +488,16 @@ void Life::populate(float dt) {
   }
   int i = (int)(tick % NPC_N);
   Npc &n = npc[i];
+  if (hush > .9f) {  // whoever is still about gets home the moment nobody looks
+    if (n.on && !n.puppet && (n.downT > 4 || len(flat(n.p - me)) > 45 || !seen(n.p))) {
+      drop(i);
+      count--;
+    }
+    for (int k = (int)(tick % FAR_N), e = std::min(FAR_N, k + 3); k < e; k++)
+      if (fig[k].link >= 0 && (fig[k].kit & FG_RUN || !seen(spot(net.link[fig[k].link], fig[k].s, fig[k].lat)))) lose(k), figs--;
+    figures(dt);
+    return;
+  }
   if (n.on && !n.puppet) {
     vec3 d = n.p - me;
     float L = len(flat(d));

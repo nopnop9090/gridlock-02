@@ -407,6 +407,12 @@ View Game::advance(float dt, bool fixed) {
       gEnv.rain = x.rain;
       gEnv.wet = x.wet;
       gEnv.fog = x.fog;
+      gEnv.dark = x.dark;
+      gEnv.dread = x.dread;
+      gEnv.glitch = x.glitch;
+      gEnv.crawl = x.crawl;
+      gEnv.wide = x.wide;
+      gEnv.it = x.it;
       W.stream(shown.pos, {0, 0, 0});
       fx.step(shown, sdt);
       v = replay.view();

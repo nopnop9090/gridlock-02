@@ -44,10 +44,19 @@ void Renderer::environment() {
   c[PA_UP] = lerp(c[PA_UP], lerp(vec3{.95f, 1, 1.05f} * (lum(c[PA_UP]) * .80f), vec3{.112f, .098f, .094f}, nt), grey);
   c[PA_DOWN] = lerp(c[PA_DOWN], vec3{1, 1, 1} * (lum(c[PA_DOWN]) * lerp(.75f, 1.2f, nt)), grey);
   ex *= 1 + .20f * grey;
+  const float dk = sat(gEnv.dark);
+  if (dk > 0) {  // zombie time: the glow of the city is gone. Rust along the horizon where the moon hangs, a sick green everywhere else
+    static const vec3 DOOM[PA_N] = {{.105f, .034f, .018f},  {.030f, .040f, .022f},  {.034f, .017f, .014f},  {.013f, .021f, .014f}, {.0035f, .0062f, .0052f},
+                                    {0, 0, 0},              {.090f, .036f, .020f},  {.028f, .038f, .021f},  {.066f, .092f, .068f}, {.040f, .046f, .034f},
+                                    {0, 0, 0},              {0, 0, 0},              {.044f, .026f, .019f},  {.009f, .013f, .010f}, {.02f, .004f, .002f},
+                                    {0, 0, 0}};
+    for (int i = 0; i < PA_N; i++) c[i] = lerp(c[i], DOOM[i], dk * smooth(3, -9, e));
+  }
   bool moon = e < -2.5f;
   float mi = smooth(-3, -10, e) * smooth(.02f, .2f, mo.y) * (1 - .9f * grey);
   sun = moon ? mo : s;
   sunCol = moon ? vec3{.105f, .14f, .22f} * mi : c[PA_SUN] * (smooth(-1.5f, 2.f, e) * (1 - .97f * grey) * (1 - .7f * fog));
+  if (moon) sunCol = lerp(sunCol, vec3{.150f, .118f, .078f} * mi, dk);
   exposure = ex;
   static const float HM[][2] = {{0, .30f},  {2, .13f},     {4.5f, .06f},  {6.5f, .30f},  {8, .28f}, {10, .16f},
                                 {15, .18f}, {17.1f, .34f}, {19.5f, .60f}, {21.5f, .62f}, {24, .30f}},
@@ -67,6 +76,10 @@ void Renderer::environment() {
   fr.envB = {byHour(OF, 9, hr), gain, grey, (float)std::min<int>(16, (int)pud.size())};
   fr.fog = {.00017f + .00005f * smooth(35, 8, fabsf(e)) + .0010f * rain * rain + .009f * fog * fog, 200,
             .05f + .05f * smooth(45, 10, fabsf(e)) + .15f * rain + .3f * fog, sat(.35f * rain + fog)};
+  fr.fog.x += .0011f * dk;
+  fr.fog.z += (.10f + .16f * gEnv.dread) * dk;
+  fr.doom = {dk, sat(gEnv.dread), sat(gEnv.glitch), sat(gEnv.crawl)};
+  fr.sign = nameInAtlas;
   for (int i = 0; i < 16; i++) fr.pud[i] = i < (int)pud.size() ? vec4{pud[i].x, pud[i].z, pud[i].r, pud[i].sq} : vec4{};
   for (int i = 0; i < 8; i++) fr.rip[i] = rip[i];
 }
