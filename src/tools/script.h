@@ -1,5 +1,11 @@
 // Plays the game from a list of commands instead of a keyboard, for tests that repeat exactly:
 //   gridlock --script file.txt [--out dir] [--size 640x360] [--mute]      gridlock --bench [--size 1280x720]
+//   play                    leaves the title              wait n / run n     n sixtieths of a second without / with pictures being drawn
+//   key W down|up|tap       also SPACE SHIFT CTRL TAB ESC RETURN UP DOWN LEFT RIGHT LMB RMB          mouse dx dy        points
+//   hour h   rain 0..1      warp x z [degrees]            car cab            a new one, by number or part of its name, with him at the wheel
+//   shot name               name.png in --out             state              one line of JSON on standard output
+//   set name number         cash health armor heat rate fog weapon, and what modules add               quit
+// Without --mute the sound of it all goes into sound.wav. The game keeps its saves in --out/save, which starts empty.
 // One command a line, # starts a remark. This file knows the lines and the pictures; what the commands do to the game is told to it by whoever knows the
 // game: Bench in the game itself, and any other module, which may add its own at any time before the script runs (tools::command, variable, report).
 #pragma once

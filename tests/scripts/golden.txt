@@ -8,7 +8,7 @@ hour 12
 warp -78 40 0
 wait 10
 shot weapons
-warp 330 150 90
+warp 462 190 -100
 wait 10
 shot times_square_day
 hour 21.5
@@ -19,7 +19,7 @@ wait 60
 shot times_square_rain
 rain 0
 hour 18.8
-warp 700 60 90
+warp 616 330 -90
 car cab
 wait 10
 shot midtown_dusk
@@ -35,7 +35,7 @@ warp -300 -760 180
 wait 10
 shot bridge
 hour 9
-warp -1222 -380 180
+warp -1240 -340 -60
 wait 10
 shot marina
 hour 1

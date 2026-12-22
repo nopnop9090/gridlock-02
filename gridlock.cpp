@@ -65446,10 +65446,10 @@ struct Places {
     c.soft = false;
     c.hitT = 9;
     c.lights &= ~VL_FIRE;
-    memset(c.d, 0, sizeof c.d);
-    memset(c.dv, 0, sizeof c.dv);
-    memset(c.set, 0, sizeof c.set);
-    memset(c.toe, 0, sizeof c.toe);
+    memset((void *)c.d, 0, sizeof c.d);
+    memset((void *)c.dv, 0, sizeof c.dv);
+    memset((void *)c.set, 0, sizeof c.set);
+    memset((void *)c.toe, 0, sizeof c.toe);
   }
   void sprayStep(float dt) {
     static const struct {
@@ -74227,11 +74227,10 @@ struct Bench {
   GLuint fbo = 0, col = 0;
   View view;
   Held held;
-  bool fresh = false;  // the picture shows this moment
   int warm = 0;        // pictures in a row up to now; brightness needs some to settle
   std::vector<float> tape;
   static constexpr float STEP = 1 / 60.f;
-  static constexpr int SETTLE = 12;
+  static constexpr int SETTLE = 4;  // the far shadows take turns
 
   void step(bool draw) {
     view = game.advance(STEP, true);
@@ -74244,7 +74243,6 @@ struct Bench {
         tape.push_back(r[i]);
       }
     }
-    fresh = draw;
     warm = draw ? warm + 1 : 0;
     if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
   }
@@ -74346,7 +74344,10 @@ struct Bench {
       return "";
     });
     on("shot", [this](const Args &a) -> Str {
-      if (warm < SETTLE) steps(SETTLE - warm, true);
+      while (warm < SETTLE) {
+        R.lastEye = {1e9f, 0, 0};  // as after a cut: the eye is used to the light at once
+        step(true);
+      }
       const Str f = a.str(0);
       if (GLenum e = glGetError()) fprintf(stderr, "OpenGL reports %x before %s\n", e, f.c_str());
       return a.bad || tools::png(opt.out + "/" + f + ".png", opt.w, opt.h, look().data(), true) ? "" : "the picture cannot be written";
@@ -74446,12 +74447,15 @@ struct Bench {
     W.steady = true;
     R.budget = 1e9f;
     const double t0 = sys::now();
-    game.init();
+    game.init([&](float k) {
+      if (o.bench) printf("%4.0f%% after %.2f s\n", k * 100, sys::now() - t0);
+    });
     game.warm(b.fbo, o.w, o.h, 1);
     R.budget = 1e9f;
     game.in = Input();
     if (!o.mute) {
       while (!snd.settled()) sys::nap(.01);
+      snd.radio.start(0);
     }
     printf("ready after %.1f s\n", sys::now() - t0);
     fflush(stdout);

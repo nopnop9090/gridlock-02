@@ -59,8 +59,9 @@ if(WIN32)
 endif()
 if(MSVC)
   target_compile_options(gridlock PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8 /permissive- /Zc:__cplusplus /bigobj /MP /wd4244 /wd4305 /wd4267>)
+  target_link_options(gridlock PRIVATE /STACK:8388608)  # as much as the other systems give; one megabyte is little for all that lies on it
   target_compile_definitions(gridlock PRIVATE _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES)
 elseif(MINGW)
-  target_link_options(gridlock PRIVATE -static)
+  target_link_options(gridlock PRIVATE -static -Wl,--stack,8388608)  # stack: see above
   target_compile_options(gridlock PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wa,-mbig-obj>)
 endif()

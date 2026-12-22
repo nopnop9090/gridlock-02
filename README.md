@@ -9,20 +9,39 @@ New York City, fall 2002. Skate through Hell’s Kitchen, take a cab through Mid
 
 This is the game from Bijan Bowen’s Claude Opus 5.6 test. The entire game lives in [`gridlock.cpp`](gridlock.cpp). It generates the streets, vehicles, people, sound effects and music at startup.
 
-## Run it on macOS
+## Build it
 
-You’ll need Apple’s Command Line Tools. If you don’t have them, run `xcode-select --install` in Terminal first.
+You need CMake 3.21 or newer and a C++17 compiler. The first run of CMake downloads SDL 3 and builds it in; the finished program is a single file that needs nothing else beside it, only a graphics driver with OpenGL 4.1.
 
-Choose **Code → Download ZIP**, unzip the folder, then open Terminal in the folder containing `gridlock.cpp` and run
+**Windows** – Visual Studio 2022 with “Desktop development with C++”, then in a *Developer PowerShell*:
 
 ```sh
-clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
-  -framework Cocoa -framework OpenGL -framework CoreText \
-  -framework CoreGraphics -framework AudioToolbox
-./gridlock
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc
+build\windows-msvc\Release\gridlock.exe
 ```
 
-The game uses macOS frameworks and needs no extra assets or libraries.
+**Linux** – a compiler, Ninja and the development files of X11 or Wayland, OpenGL, and ALSA or PulseAudio:
+
+```sh
+cmake --preset linux && cmake --build --preset linux
+./build/linux/gridlock
+```
+
+`cmake --preset windows-mingw` builds the Windows program on Linux with MinGW-w64.
+
+**macOS** – Apple’s Command Line Tools (`xcode-select --install`) and CMake:
+
+```sh
+cmake --preset macos && cmake --build --preset macos
+./build/macos/gridlock
+```
+
+Progress is kept in `%APPDATA%\GRIDLOCK 02` on Windows, `~/.local/share/GRIDLOCK 02` on Linux and `~/Library/Application Support/GRIDLOCK 02` on macOS.
+
+### Tests without a player
+
+`gridlock --script tests/scripts/smoke.txt --out out --mute` plays a list of commands in even steps and writes pictures; the same script gives the same pictures. `--bench` measures. The commands are described in [`src/tools/script.h`](src/tools/script.h).
 
 ## First ride
 
