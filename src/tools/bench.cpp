@@ -46,6 +46,7 @@
 
 void Bench::step(bool draw) {
   view = game.advance(STEP, true);
+  if (fixed.on) view = View(), view.eye = fixed.eye, view.at = fixed.at, view.fov = fixed.fov;
   game.mix();
   if (!opt.mute) {
     float l[735], r[735];
@@ -123,6 +124,14 @@ void Bench::learn() {
     steps(2, false);
     held.set(s, false, game.in);
     steps(1, false);
+    return "";
+  });
+  on("camera", [this](const Args &a) -> Str {  // camera x y z  x y z [fov]: from where, at what; camera off
+    fixed.on = a.str(0) != "off";
+    if (!fixed.on) return "";
+    fixed.eye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)};
+    fixed.at = {(float)a.num(3), (float)a.num(4), (float)a.num(5)};
+    fixed.fov = (float)a.num(6, .9);
     return "";
   });
   on("mouse", [](const Args &a) -> Str {

@@ -98,6 +98,15 @@
   } else if(id==21){ float f=fract(uv.y/.09),k=smoothstep(.045,.012,f2.y); f=sqrt(max(4.*f*(1.-f),0.)); alb*=mix(.92,.52+.48*f,k); if(hi) N=bump(N,f*k,.004); metal=.35; rough=.5;
   } else if(id==23){ rough=.9; alb*=.8+.4*texture(uNoise,uv*2.).b;
   } else if(id==24){ float g=texture(uNoise,uv*9.).b; alb*=.6+.9*g; rough=.95; }
+  float dead=0.,ember=0.; if((vId>>26&1)!=0){      // the dead: grime, veins and blood laid over whatever it is, by the place on the body, so that nothing swims when they move. vK: bloody, charred, crumbling
+    vec3 b=vB; float n1=ns(b.xy*vec2(1.3,1.1)+b.z*.9),n2=ns(b.zy*vec2(4.1,3.7)+b.x*3.3),n3=ns(b.xy*11.+b.z*7.); dead=1.;
+    if(em<.02){
+      if(id==18){ float v=1.-abs(ns(b.xy*3.1+b.z*2.3+n2*.25)*2.-1.); alb*=mix(vec3(1.),vec3(.52,.50,.62),smoothstep(.80,.97,v)*.75); alb=mix(alb,alb*vec3(.72,.55,.60),smoothstep(.48,.72,n1)*.8); alb*=.72+.5*n2; rough=.5; }
+      else alb*=mix(1.,.30+.75*n2,.75*smoothstep(.30,.75,n1+.18*smoothstep(1.1,.1,b.y)));
+      float low=smoothstep(.62,.0,b.y),bl=vK.x*1.25-.55+n1*.55+n2*.45-.25*low+.15*smoothstep(1.0,1.35,b.y)*step(0.,b.x)*step(b.y,1.45)-.20*step(1.45,b.y)+.42*smoothstep(.075,.02,length(vec2(b.y-1.515,b.z)))*step(.04,b.x),wet_=smoothstep(.62,.74,bl); alb=mix(alb,mix(vec3(.105,.006,.004),vec3(.030,.004,.003),n3),wet_*.93); rough=mix(rough,.24,wet_*.85); spec=mix(spec,.05,wet_);
+      float ch=smoothstep(1.05-vK.y*1.15,1.2-vK.y*1.15,n1*.6+n2*.5); alb=mix(alb,vec3(.012,.010,.009)*(.6+n3),ch*step(.001,vK.y)); ember=ch*step(.001,vK.y)*smoothstep(.62,.8,ns(b.xy*5.3+vec2(b.z*4.,-uTime*.10)))*.9; }
+    if(vK.z>0.){ float d=ns(b.xy*3.7+b.z*2.9)*.55+n2*.30+.15*(1.-b.y*.5),k=vK.z*1.15-.08; if(d<k) discard; ember+=smoothstep(.10,.0,d-k)*2.2; alb=mix(alb,vec3(.055,.052,.050),smoothstep(0.,.35,vK.z)); em*=1.-smoothstep(.2,.7,vK.z); emi=alb*em; }
+    emi+=vec3(1.,.23,.03)*ember*.55; }
 #endif
 
   // ---- lighting
@@ -120,6 +129,7 @@
   if(clear>0.){ float Fc=.04+.96*pow(1.-nv,5.); vec3 dl=vec3(0.),sl=dl; if(uGridP.w>.5) lamps(vP,N,V,.12,0.,dl,sl); c=mix(c,ENV(R,id==17?.21:mix(.05,.20,uNight)),Fc*clear); c+=(uSunCol*pow(max(dot(R,uSun),0.),420.)*5.*sn+sl)*clear; }
   if(id==18) c+=vec3(.5,.13,.06)*dcol*uSunCol*smoothstep(-.35,.15,ndl)*smoothstep(.45,.05,ndl)*sn*.5;
   if((id==18||id==11)&&uNight>.01) c+=dcol*vec3(.70,.82,1.)*uNight*(.055+.24*pow(1.-nv,2.5)*max(.35+N.y,0.))*smoothstep(16.,6.,distance(vP,uCam));      // people close by never sink into the dark altogether
+  if(dead>0.&&uNight>.01) c+=(alb*.5+.018)*vec3(.55,.78,1.)*uNight*(.05+.55*pow(1.-nv,3.)*max(.45+N.y,0.))*smoothstep(42.,10.,distance(vP,uCam));      // a cold edge around the dead, so that a horde reads as one against the night
 #endif
   if(uRainP.x>0.){ float L=distance(vP,uCam); c+=dcol*vec3(1.,.93,.82)*uRainP.x*max(dot(N,V),0.)/(1.+.07*L*L); }      // the lamp on the video camera, in replays of tricks after dark
 #ifdef P_GROUND

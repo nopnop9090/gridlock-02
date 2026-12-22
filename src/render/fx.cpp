@@ -196,6 +196,37 @@ void Fx::mark(vec3 a, vec3 b, float w, float k, int surf, float disc) {
   marks[marked++ % MARKS] = m;
 }
 
+void Fx::blood(vec3 p, float rad, float k, bool pool) {  // kinds 5: a splash, 6: a pool
+  if (past) return;
+  if (marks.empty()) marks.resize(MARKS);
+  const float y = W.ground(p.x, p.z, p.y + .3f).y + .016f + .004f * r.f();
+  const float a = r.r(0, TAU);
+  const vec3 u{cosf(a) * rad, 0, sinf(a) * rad}, v{-u.z, 0, u.x};
+  Mark m;
+  m.a = vec3{p.x, y, p.z} - u;
+  m.b = vec3{p.x, y, p.z} + u;
+  m.sa = m.sb = v;
+  m.ka = m.kb = k;
+  m.t = gTime;
+  m.kind = pool ? 6 : 5;
+  m.disc = true;
+  marks[marked++ % MARKS] = m;
+}
+
+void Fx::bloodWall(vec3 p, vec3 along, float rad, float k) {
+  if (past) return;
+  if (marks.empty()) marks.resize(MARKS);
+  Mark m;
+  m.a = p - vec3{0, rad * 1.25f, 0};
+  m.b = p + vec3{0, rad * 1.25f, 0};
+  m.sa = m.sb = along * rad;
+  m.ka = m.kb = k;
+  m.t = gTime;
+  m.kind = 7;
+  m.disc = true;
+  marks[marked++ % MARKS] = m;
+}
+
 // ---- contact shadows: the dark right under a thing that stands on the ground, whatever the light. Filled while people and vehicles are drawn, emptied by ----
 void Fx::feet(const Skel &s, float d) {  // under a person: standing, in the air or lying down. d: distance to the eye
   if (d > 70) return;
@@ -555,6 +586,7 @@ void Fx::emitQuads(const View &v) {  // everything translucent, sorted back to f
   for (long i = std::max(0L, marked - MARKS); i < marked; i++) {  // marks lie under everything else, so they go first
     const Mark &m = marks[i % MARKS];
     float age = gTime - m.t, last = m.kind == 2 ? 5.f : 150.f;
+    const bool gore = m.kind >= 5;
     vec3 c = (m.a + m.b) * .5f - v.eye;
     if (age < 0 || age > last || dot(c, c) > 95 * 95 || dot(c, f) < -4) continue;
     float k = std::min(1.f, 1.6f * (1 - age / last)), d = m.disc;
@@ -564,10 +596,17 @@ void Fx::emitQuads(const View &v) {  // everything translucent, sorted back to f
     float lift = len(c) * .0006f;
     const vec3 sb = bits ? m.sa : m.sb;
     vec3 q[4] = {m.a - m.sa, m.b - sb, m.b + sb, m.a + m.sa};
-    for (vec3 &p : q) p.y += lift;
+    if (m.kind == 6) {  // spreads
+      const float g = .25f + .75f * smooth(0, 9, age);
+      const vec3 o = (m.a + m.b) * .5f;
+      for (vec3 &p : q) p = o + (p - o) * g;
+    }
+    if (m.kind != 7)
+      for (vec3 &p : q) p.y += lift;
     const float u[4][2] = {{-1, d ? -1.f : 0.f}, {-1, d ? 1.f : 0.f}, {1, d ? 1.f : 0.f}, {1, d ? -1.f : 0.f}};
-    quad(0, q, u, bits ? m.sb : col[m.kind], 1, bits ? CRUMBS : MARK, (float)(i % 97), 0);
-    float ka = m.ka * k * (bits ? 1 : d ? .82f : .74f), kb = m.kb * k * (bits ? 1 : d ? .82f : .74f);
+    static const vec3 red{.105f, .006f, .005f};
+    quad(0, q, u, bits ? m.sb : gore ? lerp(red, red * .45f, sat(age / 60)) : col[m.kind], 1, bits ? CRUMBS : gore ? BLOOD : MARK, (float)(i % 97), 0);
+    float ka = m.ka * k * (bits || gore ? 1 : d ? .82f : .74f), kb = m.kb * k * (bits || gore ? 1 : d ? .82f : .74f);
     Quad &o = qs.back();
     o.v[0].c[3] = o.v[3].c[3] = MB::b8(ka);
     o.v[1].c[3] = o.v[2].c[3] = MB::b8(kb);
@@ -624,6 +663,16 @@ void Fx::emitQuads(const View &v) {  // everything translucent, sorted back to f
                            : p.c,
          al, p.kind, p.rot, s);
   }
+  for (auto &e : eyes) {
+    const vec3 p{e.first.x, e.first.y, e.first.z};
+    const float d = dot(p - v.eye, f);
+    if (d < .3f || d > 130) continue;
+    const float z = std::max(e.first.w, d * .0016f);
+    const vec3 a = rt * z, b = up * (z * .55f), k[4] = {p - a - b, p + a - b, p + a + b, p - a + b};
+    static const float q[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+    quad(d - .12f, k, q, e.second, 1, SPARK, 0, z);
+  }
+  eyes.clear();
   ord.clear();
   for (int i = 0; i < (int)qs.size(); i++) ord.push_back({-qs[i].d, i});
   std::sort(ord.begin(), ord.end());

@@ -22,17 +22,24 @@ void bend(inout vec3 p,inout vec3 n,out vec3 sq,out float amt){ int r=int(aDef+.
 #if defined(P_BASE)&&defined(COLOUR)
 out vec3 vB; out vec3 vK;
 #endif
-void main(){ vec3 p=aP,n=aN.xyz,sq=vec3(0.); float amt=0.; int m=int(aM.x*255.+.5); if(aDef>.5){ bend(p,n,sq,amt); if(m==19||m==6) p+=normalize(n)*min(.16*(sq.x+sq.y+sq.z)+.02*amt,.035); } vec4 q=vec4(p,1.),w=vec4(dot(aI0,q),dot(aI1,q),dot(aI2,q),1.); if(m==12){ float g=uGust,a=.035+.03*sin(g*.43+w.x*.031+w.z*.023); w.x+=a*sin(g*1.9+w.x*.55+w.z*.37+w.y*.6)+.012*sin(g*6.3+dot(w.xyz,vec3(2.1,3.3,1.7))); w.z+=a*cos(g*1.6+w.x*.41-w.z*.52+w.y*.5); w.y+=.5*a*sin(g*2.7+w.x*.9+w.z*.7); }      // foliage stirs in the wind
+// Crowds: every vertex hangs on one bone and leans towards its parent. The row also carries the tints for top, trousers, skin and hair, and in their fourth parts how bloody, how charred, how far gone to ash the body is, and how its eyes glow.
+const int PAR[27]=int[27](0,0,1,2,3,4,2,6,7,2,9,10,0,12,13,0,15,16,18,19,20,21,22,23,24,25,26);
+vec3 bone(int r,int b,vec4 q){ return vec3(dot(texelFetch(uDef,ivec2(b*3,r),0),q),dot(texelFetch(uDef,ivec2(b*3+1,r),0),q),dot(texelFetch(uDef,ivec2(b*3+2,r),0),q)); }
+void main(){ vec3 p=aP,n=aN.xyz,sq=vec3(0.),tn=vec3(1.); float amt=0.,glow=1.; int m=int(aM.x*255.+.5); bool sk=aDef>999.5; if(sk){ int r=80+int(aDef+.5)-1001,k=int(aC.a*255.+.5),b=min(k&31,26),t=k>>5; p=mix(bone(r,b,vec4(aP,1.)),bone(r,PAR[b],vec4(aP,1.)),aM.w); n=mix(bone(r,b,vec4(aN.xyz,0.)),bone(r,PAR[b],vec4(aN.xyz,0.)),aM.w);
+#ifdef COLOUR
+    vec4 a=texelFetch(uDef,ivec2(81,r),0),c=texelFetch(uDef,ivec2(82,r),0),d=texelFetch(uDef,ivec2(83,r),0),e=texelFetch(uDef,ivec2(84,r),0); sq=vec3(a.w,c.w,d.w); tn=t==1?a.rgb:t==2?c.rgb:t==3?d.rgb:t==4?e.rgb:tn; if(t==5) glow=e.w;
+#endif
+  } else if(aDef>.5){ bend(p,n,sq,amt); if(m==19||m==6) p+=normalize(n)*min(.16*(sq.x+sq.y+sq.z)+.02*amt,.035); } vec4 q=vec4(p,1.),w=vec4(dot(aI0,q),dot(aI1,q),dot(aI2,q),1.); if(m==12){ float g=uGust,a=.035+.03*sin(g*.43+w.x*.031+w.z*.023); w.x+=a*sin(g*1.9+w.x*.55+w.z*.37+w.y*.6)+.012*sin(g*6.3+dot(w.xyz,vec3(2.1,3.3,1.7))); w.z+=a*cos(g*1.6+w.x*.41-w.z*.52+w.y*.5); w.y+=.5*a*sin(g*2.7+w.x*.9+w.z*.7); }      // foliage stirs in the wind
   gl_Position=uVP*w;
 #ifdef COLOUR
-  vN=vec4(dot(aI0.xyz,n),dot(aI1.xyz,n),dot(aI2.xyz,n),amt); vec3 c=aC.rgb; if(m==17&&aTint.w>0.) c*=aTint.rgb; c=pow(c,vec3(2.2)); c*=.94-.30*pow(dot(c,vec3(.33)),1.5); vC=vec4(c,aM.y);
+  vN=vec4(dot(aI0.xyz,n),dot(aI1.xyz,n),dot(aI2.xyz,n),amt); vec3 c=min(aC.rgb*tn,vec3(1.)); if(m==17&&aTint.w>0.) c*=aTint.rgb; c=pow(c,vec3(2.2)); c*=.94-.30*pow(dot(c,vec3(.33)),1.5); vC=vec4(c,aM.y);
   if(m==19||m==6) gl_Position.z-=gl_Position.w*5e-7;                 // paint and posters win over the surface they lie on, however far away
 #endif
 #if defined(P_BASE)&&defined(COLOUR)
   vB=aP; vK=sq;
 #endif
 #if defined(COLOUR)||defined(CUTDEPTH)
-  vP=w.xyz; vUV=aUV; vId=m|int(aM.w*255.+.5)<<8|int(aM.z*255.+.5)<<16; if(m==17&&aTint.w>0.&&fract(sin(dot(floor(aTint.rgb*63.),vec3(1.,7.,31.)))*43.7)>.42) vId|=1<<24; if(aDef>.5) vId|=1<<25;      // bit 24: this colour of car paint carries flakes; 25: the body is bent
+  vP=w.xyz; vUV=aUV; vId=m|int((sk?0.:aM.w)*255.+.5)<<8|int(clamp(aM.z*glow,0.,1.)*255.+.5)<<16; if(sk) vId|=1<<26; if(m==17&&aTint.w>0.&&fract(sin(dot(floor(aTint.rgb*63.),vec3(1.,7.,31.)))*43.7)>.42) vId|=1<<24; if(aDef>.5&&!sk) vId|=1<<25;      // bit 24: this colour of car paint carries flakes; 25: the body is bent; 26: one of the dead
 #endif
 #ifdef MIRROR
   gl_ClipDistance[0]=w.y-uPlane-.012;

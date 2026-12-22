@@ -25,7 +25,7 @@ struct Particle {
 };
 
 struct Fx {
-  enum { DROP, VAPOUR, SPARK, LEAF, JET, SHEET, FLAME, MARK, SHADE, CRUMBS };  // matches the particle shader
+  enum { DROP, VAPOUR, SPARK, LEAF, JET, SHEET, FLAME, MARK, SHADE, CRUMBS, BLOOD };  // matches the particle shader
   std::vector<Particle> ps;
   Rng r{321};
   float acc[16] = {};
@@ -118,6 +118,10 @@ struct Fx {
   };
   std::vector<Spout> spout;
   void mark(vec3 a, vec3 b, float w, float k, int surf, float disc);
+  void blood(vec3 p, float rad, float k, bool pool);          // a splash on the ground at p, or a pool that spreads for a few seconds
+  void bloodWall(vec3 p, vec3 along, float rad, float k);     // the same on a wall; along: a level direction in it
+  std::vector<std::pair<vec4, vec3>> eyes;                    // points of light seen by themselves: place, size in metres, colour. Emptied by emitQuads
+  void glint(vec3 p, float size, vec3 col) { eyes.push_back({{p.x, p.y, p.z, size}, col}); }
   void skid(vec3 a, vec3 b, float w, float k, int surf = SF_ASPHALT) {
     mark(a, b, w, k, surf, 0);
   }  // tyre mark from a to b on the ground, k 0..1 darkness; joins onto the one that ended at a
