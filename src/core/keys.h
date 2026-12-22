@@ -37,11 +37,21 @@ enum Key {
   K_3,
   K_4,
   K_5,
+  K_6,
+  K_7,
+  K_8,
+  K_9,
+  K_0,
+  K_NIGHT,    // held: zombie time
+  K_MEDKIT,
+  K_THROW,
+  K_NEXT,
+  K_PREV,  // the mouse wheel, one hit per notch
   K_OK,
   K_FIRE,
   K_AIM,
   K_COUNT
-};  // F G H E Q X V T 1-5 RETURN, left mouse (or ctrl), right mouse
+};  // F G H E Q X V T 1-9 0, Y 6-key block see window.cpp, RETURN, left mouse (or ctrl), right mouse
 
 struct Input {
   bool down[K_COUNT] = {}, hit[K_COUNT] = {}, rel[K_COUNT] = {};

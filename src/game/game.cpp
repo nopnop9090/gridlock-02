@@ -10,6 +10,10 @@
 #include <functional>
 
 #include "platform/gl.h"
+#include "night/night.h"
+#include "night/progress.h"
+#include "zombies/zombies.h"
+#include "destruction/destruction.h"
 #include "core/math.h"
 #include "core/keys.h"
 #include "render/mesh.h"
@@ -89,6 +93,8 @@ void Game::init(const std::function<void(float)> &show) {
   life.init();
   traffic.init();
   police.init();
+  zombies.init();
+  wreckage.init();
   missions.init();
   show(.95f);
   snd.prepare();
@@ -250,6 +256,12 @@ void Game::tick(bool control) {
   else
     front.tally.step(DT);
   missions.step(DT);
+  if (mode == PLAY) {
+    night.step(DT);
+    progress.step(DT);
+    zombies.step(DT);
+  }
+  wreckage.step(DT);
   nobodys();
   sane();
   prev = cur;
@@ -470,6 +482,8 @@ void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale)
     R.inst(&life.boardMesh, mTrans(s.boardP) * mQuat(s.boardQ));
   life.draw(b, s, v);
   police.draw(b, s, v);
+  zombies.draw(b, s, v);
+  wreckage.draw(b, s, v);
   drawRiders(b, s, v);
   cars.draw(s, v);
   traffic.drawSignals(b, v.eye);
