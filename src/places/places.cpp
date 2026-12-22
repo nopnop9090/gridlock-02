@@ -1,5 +1,6 @@
 // GRIDLOCK '02 - pickups, shops, unique jumps
 #include "places/places.h"
+#include "weapons/models.h"
 
 #include <algorithm>
 #include <cmath>
@@ -428,8 +429,7 @@ void Places::take(int kind) {
   int w = kind == PU_BAT ? WP_BAT : kind == PU_PISTOL ? WP_PISTOL : kind == PU_SMG ? WP_SMG : 0;
   if (w) {
     if (!hero.has[w]) hero.weapon = w;
-    hero.has[w] = true;
-    hero.ammo[w] = std::min(400, hero.ammo[w] + (w == WP_BAT ? 1 : w == WP_PISTOL ? 34 : 90));
+    arsenal.give(w, false);
     snd.play(SX_RELOAD, .7f);
   }
 }
@@ -721,15 +721,13 @@ void Places::draw(MB &b, const Snap &s, const View &v) {
     if (near_(q.p, 420)) R.inst(&ramp, mAt(q.p, q.yaw));
   beacons.clear();
   if (replay.on) return;
-  if (!player.gun[WP_BAT].n) player.makeGuns();
   auto item = [&](int kind, vec3 p, float t, bool lying) {
     float h = lying ? 1.02f : .85f + .07f * sinf(t * 2.2f);
     mat4 X = mTrans(p + vec3{0, h, 0}) * mYaw(lying ? 0 : t * 1.9f);
     vec3 c = rgb(PICK_COL[kind]);
     if (kind >= PU_BAT && kind <= PU_SMG) {
       int w = kind - PU_BAT + WP_BAT;
-      mat4 G = w == WP_BAT ? mTrans({-.28f, 0, 0}) * mQuat(qaxis({0, 1, 0}, PI / 2)) : mTrans({-.09f, -.08f, 0}) * mQuat(qaxis({1, 0, 0}, -PI / 2));
-      R.inst(&player.gun[w], X * mScale(1.5f) * G);
+      armory.show(w, X * mScale(1.5f) * mQuat(qaxis({1, 0, 0}, -PI / 2)));
     } else
       R.inst(&mesh[kind], X * mScale(kind == PU_TAPE ? 1.25f : 1.35f));
     if (lying) return;

@@ -30,9 +30,9 @@ void Mixer::spawn(int t, float vol, float pan, float pitch, int wait, int var, f
   }
   static const float loudEcho[] = {1.f, .8f, .55f, .30f, .25f};
   if (vol > .3f)
-    punch = std::max(punch, sat(vol * (t == SX_BOOM                      ? 1.3f
+    punch = std::max(punch, sat(vol * (t == SX_BOOM || t == SX_BLAST     ? 1.3f
                                        : t == SX_CRASH                   ? .9f
-                                       : t == SX_SHOT || t == SX_SMG     ? .55f
+                                       : isShotSound(t)                  ? .55f
                                        : t == SX_THUNDER || t == SX_BAIL ? .5f
                                                                          : 0)));  // the rest of the world steps back for a moment
   *b = Voice();
@@ -44,8 +44,8 @@ void Mixer::spawn(int t, float vol, float pan, float pitch, int wait, int var, f
   b->gr = vol * (pan < 0 ? 1 + .75f * pan : 1);
   b->a = 1 - .95f * sqrtf(sat(dull));
   b->near = near;
-  b->echo = t == SX_BOOM                                                         ? loudEcho[0]
-            : t == SX_SHOT || t == SX_SMG                                        ? loudEcho[1]
+  b->echo = t == SX_BOOM || t == SX_BLAST                                        ? loudEcho[0]
+            : isShotSound(t)                                                     ? loudEcho[1]
             : t == SX_CRASH || t == SX_BACKFIRE                                  ? loudEcho[2]
             : t == SX_SCREAM || t == SX_WHISTLE || t == SX_GLASS || t == SX_RICO ? loudEcho[3]
                                                                                  : 0;

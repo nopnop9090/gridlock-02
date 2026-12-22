@@ -13,6 +13,7 @@
 #include "night/night.h"
 #include "night/progress.h"
 #include "zombies/zombies.h"
+#include "weapons/projectiles.h"
 #include "destruction/destruction.h"
 #include "core/math.h"
 #include "core/keys.h"
@@ -93,6 +94,7 @@ void Game::init(const std::function<void(float)> &show) {
   life.init();
   traffic.init();
   police.init();
+  arsenal.init();
   zombies.init();
   wreckage.init();
   missions.init();
@@ -261,6 +263,7 @@ void Game::tick(bool control) {
     progress.step(DT);
     zombies.step(DT);
   }
+  shots.step(DT);
   wreckage.step(DT);
   nobodys();
   sane();
@@ -483,6 +486,7 @@ void Game::draw(const View &v, float dt, GLuint fb, int pw, int ph, float scale)
   life.draw(b, s, v);
   police.draw(b, s, v);
   zombies.draw(b, s, v);
+  shots.draw(b, s, v);
   wreckage.draw(b, s, v);
   drawRiders(b, s, v);
   cars.draw(s, v);

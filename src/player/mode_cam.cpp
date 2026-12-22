@@ -24,7 +24,7 @@
 
 void ModeCam::look(float mx, float my) {
   if (mx == 0 && my == 0) return;
-  float k = player.aimW > .5f ? .6f : 1;
+  float k = (player.aimW > .5f ? .6f : 1) * lerp(1, .32f, player.scope);
   yaw = wrapPi(yaw + mx * .0032f * k);
   pitch = clampf(pitch + my * .0028f * k, player.aimW > .5f ? -1.15f : std::min(-.75f, pitch), 1.25f);
   freeT = 1.6f;
@@ -161,11 +161,17 @@ View ModeCam::update(const Snap &s, float dt) {
       wantSide = 0;
     }
     if (aim) {
-      D = player.gunOut() ? 1.9f : 2.9f;
+      const bool gun = isAimed(hero.weapon);
+      D = gun ? (isLong(hero.weapon) ? 2.05f : 1.9f) : 2.9f;
       wantSide = .52f;
-      wantFov = player.gunOut() ? .88f : 1.0f;
+      wantFov = !gun ? 1.0f : player.steady ? std::max(.6f, WEAPON[hero.weapon].zoom) : .90f;
+      if (player.scope > .5f) {  // through the glass: from his eye, not from behind him
+        D = .02f;
+        wantSide = 0;
+        wantFov = WEAPON[hero.weapon].zoom;
+      }
       yaw = wrapPi(yaw + player.turn * 2.0f * dt);
-      if (player.lockNpc >= 0 || player.lockCar >= 0) {
+      if (player.lockNpc >= 0 || player.lockCar >= 0 || player.lockZom >= 0) {
         vec3 d = player.aimAt - piv;
         yaw = lerpAng(yaw, atan2f(d.z, d.x) - .10f, 1 - expf(-7 * dt));
         pitch = damp(pitch, clampf(.10f - d.y / std::max(1.f, len(flat(d))), -.5f, .7f), 6, dt);
@@ -193,7 +199,7 @@ View ModeCam::update(const Snap &s, float dt) {
     v.sat = lerp(1.04f, .12f, smooth(.1f, 1.6f, over));
     hood = false;
   }
-  fov = damp(fov, wantFov, 4, dt);
+  fov = damp(fov, wantFov, !vs && (player.aiming || player.scope > .1f) ? 13 : 4, dt);
   side = damp(side, wantSide, 6, dt);
   roll = damp(roll, wantRoll, 5, dt);
   vec3 at;
@@ -288,6 +294,7 @@ View ModeCam::update(const Snap &s, float dt) {
     }
     dist = R < dist ? damp(dist, R, 26, dt) : damp(dist, R, 3.5f, dt);
     float L = std::min(dist, R);
+    if (!vs && player.scope > .5f) L = dist = 0;
     eye = p0 + d * L;
     float land = terrainY(eye.x, eye.z), g = std::max(W.ground(eye.x, eye.z, eye.y + .5f).y, land > piv.y + .9f && !vs ? -1e9f : land) + .24f,
           w = waterY(eye.x, eye.z) + .22f;

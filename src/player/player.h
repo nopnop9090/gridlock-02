@@ -23,6 +23,7 @@
 #include "game/snapshot.h"
 #include "vehicles/car_solid.h"
 #include "people/ragdoll.h"
+#include "weapons/arsenal.h"
 
 Look crewOf(const Vehicle &c);
 
@@ -66,10 +67,10 @@ struct Player {
     float t = 0;
   } alarm;
   int nearVeh = -1;  // nearVeh: something he could get into from here, for the HUD. sitD: how long climbing in takes
-  int lockNpc = -1, lockCar = -1;
+  int lockNpc = -1, lockCar = -1, lockZom = -1;
   vec3 aimDir{1, 0, 0}, aimAt, camEye;
   bool aiming = false, lookBack = false;
-  GpuMesh gun[WP_N];
+  bool lostNight = false;  // he died in zombie time, for ending(): set by whoever ends the night at that moment
   float turn = 0,
         mouseT = 0;  // aimAt: the point being aimed at; camEye: written by the camera; turn: aiming with the keys alone, left and right turn the camera
 
@@ -134,12 +135,34 @@ struct Player {
   // ---- fists, bat and guns ----
   float lungeV = 0, stow = 0, stowT = 0;  // stow: the board is under his arm at 0 and on his back at 1
   vec3 chestOf(int i) const;
-  bool gunOut() const { return hero.weapon >= WP_PISTOL; }
-  bool pick(vec3 o, vec3 d, float range, float cone, int &npc, int &car) const;
-  vec3 muzzle() const {
-    vec3 h = sk.j[J_HAR];
-    return h + aimDir * (hero.weapon == WP_SMG ? .46f : .24f) + vec3{0, .08f, 0};
-  }
+  bool gunOut() const { return isGun(hero.weapon); }
+  bool pick(vec3 o, vec3 d, float range, float cone, int &npc, int &car, int &zom) const;
+  // ---- weapons/firing.cpp: choosing, aiming, pulling the trigger ----
+  ArmS arm;                         // how the weapon lies, and its moving parts, as of this tick
+  int lastArm = WP_FISTS, tossArm = WP_GRENADE;  // the one before; what the quick throw throws
+  float reloadT = -1, reloadD = 1, busy = 0;     // seconds into a reload, how long it takes; busy: the weapon has come down for it
+  float sinceShot = 9, spinV = 0, hum = 0, bloom = 0, heatV = 0, drawT = 0, switchT = 9, cock = 0, tossT = -1, fuseT = 0;
+  float climb = 0, climbed = 0, drift = 0;       // recoil still to come, and to go back
+  float hitT = 9, killT = 9, scope = 0;          // since a shot of his found somebody; ended one of the dead. scope: 0..1 looking through the telescope
+  bool hitHead = false, dry = false, quick = false, blade = false, steady = false;  // quick: thrown by the other key. steady: aiming on purpose
+  int cues = 0;
+  int held() const { return quick ? tossArm : hero.weapon; }  // what is in his hand right now
+  float tapT = 0;
+  bool spent = false;                  // an empty case is still in the chamber
+  void disarm();                       // hands off everything: he has something else to do
+  bool choose(int w);
+  void pickArm(const Input &in);
+  void reload();
+  void reloading(float dt);
+  void throwing(const Input &in, float dt, bool free);
+  void letFly();
+  void saw(float dt, bool on);
+  void recoil(float dt);
+  void eject(int kind);
+  void marked(bool head, bool ended);  // for the cross hairs
+  vec3 muzzle() const;
+  float slow() const;                  // how much heavy things hold him up
+  int sweep(vec3 o, vec3 f, float reach, float arc, float dmg, float push, float force, int most, int w);
   void arms(const Input &in, float dt);
   float clipHit = 0;
   void swing(bool leg);
@@ -148,7 +171,7 @@ struct Player {
 
   void softSpot(int i, vec3 at, vec3 d);
 
-  float bullet(vec3 o, vec3 d, float range, float dmg, int by, int self);
+  float bullet(vec3 o, vec3 d, float range, float dmg, int by, int self, int w = -1, int pierce = 0);
 
   // ---- getting in and out ----
   vec3 stallP;
@@ -214,8 +237,7 @@ struct Player {
   bool carried(vec3 &p, quat &q) const;
 
   // ---- drawing, from the snapshot only ----
-  void makeGuns();
-  void drawItem(const Skel &k, int item, vec3 aim = {0, 0, 0});
+  void drawItem(const Skel &k, int item, vec3 aim = {0, 0, 0}, const ArmS *a = nullptr);
   void draw(MB &b, const Snap &s, const View &v);
   void sight(const View &v, float a = 1) const;
   void write(Snap &s) const;

@@ -43,6 +43,38 @@ float Ears::reach(int s) {
       return 38;
     case SX_SMG:
       return 32;
+    case SX_BLAST:
+      return 70;
+    case SX_HUNTING:
+    case SX_ROCKET:
+      return 60;
+    case SX_MAGNUM:
+    case SX_SHOTGUN:
+    case SX_AUTOSHOT:
+      return 46;
+    case SX_RIFLE:
+    case SX_MINIGUN:
+      return 38;
+    case SX_THUMP:
+    case SX_FWOOM:
+    case SX_SAW_REV:
+      return 20;
+    case SX_NAIL:
+    case SX_FLAME:
+    case SX_ARC:
+      return 14;
+    case SX_CASING:
+      return 2.5f;
+    case SX_PUMP:
+    case SX_SHELL:
+    case SX_CLIP_OUT:
+    case SX_CLIP_IN:
+    case SX_BOLT:
+    case SX_CYLINDER:
+    case SX_PIN:
+    case SX_BOUNCE:
+    case SX_SPIN:
+      return 5;
     case SX_CRASH:
       return 22;
     case SX_GLASS:
@@ -81,7 +113,7 @@ float Ears::reach(int s) {
 
 // Turns one entry of the diary into something to play.
 void Ears::tell(const Audio::Note &q, const Snap &s, float slow, bool rp) {
-  if (q.sfx != SX_SHOT && q.sfx != SX_SMG && q.where != Audio::AT_SCREEN) {
+  if (!isShotSound(q.sfx) && !(q.sfx >= SX_FLAME && q.sfx <= SX_SPIN) && q.where != Audio::AT_SCREEN) {
     for (Audio::Note &o : lately)
       if (o.sfx == q.sfx && fabsf(q.t - o.t) < .07f && dot(o.p - q.p, o.p - q.p) < 4) {
         if (q.vol < o.vol * 1.4f) {
@@ -95,7 +127,7 @@ void Ears::tell(const Audio::Note &q, const Snap &s, float slow, bool rp) {
   float vol = q.vol, pn = q.pan, dull = 0, wait = 0, pitch = q.pitch;
   int sfx = q.sfx, var = -1;
   const bool world = q.where == Audio::AT_PLACE || (rp && q.where == Audio::AT_HERO);
-  if (world && (sfx == SX_SHOT || sfx == SX_SMG)) vol *= .8f;
+  if (world && isShotSound(sfx)) vol *= .8f;
   if (world) {
     float d = std::max(0.f, len(q.p - eye) - (rp ? 2.f : 4.f)), rf = reach(sfx);
     vol *= fall(d, rf);

@@ -16,6 +16,8 @@ struct Bench {
   GLuint fbo = 0, col = 0;
   View view;
   Held held;
+  vec3 closeEye, closeAt;
+  float closeFov = 0;  // the command eye
   int warm = 0;        // pictures in a row up to now; brightness needs some to settle
   std::vector<float> tape;
   bool tripod = false;  // the camera stands where the script put it

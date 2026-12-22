@@ -32,6 +32,7 @@
 #include "audio/radio.h"
 #include "audio/mixer.h"
 #include "audio/audio.h"
+#include "police/police.h"
 #include "people/life.h"
 #include "people/life_crowd.h"
 #include "player/player.h"
@@ -55,6 +56,13 @@ void Bench::step(bool draw) {
       tape.push_back(r[i]);
     }
   }
+  if (closeFov > 0) {  // a camera that stands by him, for looking at something closely
+    const vec3 f = yawDir(hero.yaw), rt = norm(cross(f, vec3{0, 1, 0})), o = hero.p + vec3{0, 1.15f, 0};
+    view = View();
+    view.at = o + rt * closeAt.x + vec3{0, closeAt.y, 0} + f * closeAt.z;
+    view.eye = o + rt * closeEye.x + vec3{0, closeEye.y, 0} + f * closeEye.z;
+    view.fov = closeFov;
+  }
   warm = draw ? warm + 1 : 0;
   if (tripod) view.eye = tripodEye, view.at = tripodAt, view.fov = .9f, view.live = false;
   if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
@@ -77,7 +85,7 @@ std::vector<uint8_t> Bench::look() {
 int Bench::source(const std::string &s) {  // a key's name to its place, or -1
   static const std::pair<const char *, int> k[] = {{"UP", 82},    {"DOWN", 81}, {"LEFT", 80},         {"RIGHT", 79},       {"SPACE", 44},
                                                    {"RETURN", 40}, {"ENTER", 40}, {"ESC", 41},         {"TAB", 43},         {"SHIFT", SRC_SHIFT},
-                                                   {"CTRL", SRC_CTRL}, {"LMB", SRC_LEFT}, {"RMB", SRC_RIGHT}, {"0", 39}};
+                                                   {"CTRL", SRC_CTRL}, {"LMB", SRC_LEFT}, {"RMB", SRC_RIGHT}, {"0", 39}, {"COMMA", 54}};
   for (auto &q : k)
     if (s == q.first) return q.second;
   if (s.size() != 1) return -1;
@@ -149,6 +157,19 @@ void Bench::learn() {
     if (!a.bad) warp(x, z, yaw * PI / 180);
     return "";
   });
+  on("eye", [this](const Args &a) -> Str {  // eye right up ahead [fov] [right up ahead of what it looks at], from his chest; eye off
+    if (a.str(0) == "off") return closeFov = 0, "";
+    closeEye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)};
+    closeFov = (float)a.num(3, .6);
+    closeAt = {(float)a.num(4, 0), (float)a.num(5, 0), (float)a.num(6, 0)};
+    return "";
+  });
+  on("folk", [](const Args &a) -> Str {  // folk <ahead> [right] [thug weapon]: somebody to stand there
+    const vec3 f = yawDir(hero.yaw), rt = norm(cross(f, vec3{0, 1, 0}));
+    vec3 p = onLand(hero.p + f * (float)a.num(0) + rt * (float)a.num(1, 0) + vec3{0, 1, 0});
+    const float yaw = hero.yaw + PI;
+    return (a.size() > 2 ? police.thug(p, yaw, (int)a.num(2), randomLook(life.r), true, 1) : life.settle(p, yaw, Life::M_STAND, 0)) < 0 ? "no room for one more" : "";
+  });
   on("car", [this](const Args &a) -> Str {  // car <number or part of the name>: puts him at the wheel of a new one where he stands
     const Str n = a.str(0);
     int k = -1;
@@ -190,7 +211,8 @@ void Bench::learn() {
   tools::variable("weapon", [](double v) {
     const int w = std::max(0, std::min(WP_N - 1, (int)v));
     hero.has[w] = true;
-    hero.ammo[w] = std::max(hero.ammo[w], 100);
+    hero.ammo[w] = std::max(hero.ammo[w], isMelee(w) ? 0 : 100);
+    hero.mag[w] = arsenal.magSize(w);
     hero.weapon = w;
   });
   auto num = [](const char *n, std::function<double()> f) { tools::report(n, [f] { return fmt("%.6g", f()); }); };
@@ -211,7 +233,7 @@ void Bench::learn() {
   num("money", [] { return (double)hero.cash; });
   num("wanted", [] { return hero.stars(); });
   num("weapon", [] { return hero.weapon; });
-  num("ammo", [] { return hero.ammo[hero.weapon]; });
+  num("ammo", [] { return arsenal.rounds(hero.weapon); });
   tools::report("veh", [] { return hero.veh < 0 ? std::string("null") : tools::quote(VEH[cars.v[hero.veh].kind].name); });
   num("hour", [] { return gEnv.hour; });
   num("rain", [] { return gEnv.rain; });

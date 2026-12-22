@@ -18,7 +18,8 @@
 void SaveData::mend() {
   guns |= 1;
   for (int i = 0; i < WP_N; i++)
-    if (!(guns >> i & 1)) ammo[i] = 0;
+    if (!(guns >> i & 1)) ammo[i] = mag[i] = up[i] = 0;
+  kept &= guns;
   if (!(guns >> weapon & 1)) weapon = WP_FISTS;
   if (pick >= (int)rides.size()) pick = 0;
 }

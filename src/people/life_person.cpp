@@ -48,7 +48,7 @@ void Life::sit(Npc &n, const Site &s) {
 }
 
 bool Life::aimedAt(const Npc &n) const {
-  if (hero.aim < .6f || hero.weapon < WP_PISTOL || hero.veh >= 0) return false;
+  if (hero.aim < .6f || !isGun(hero.weapon) || hero.veh >= 0) return false;
   vec3 d = n.p + vec3{0, 1.1f, 0} - (me + vec3{0, 1.5f, 0});
   float L = len(d);
   return L < 13 && dot(d / std::max(L, .1f), norm(hero.look)) > cosf(std::min(.5f, .45f / std::max(L, .8f) + .05f));
@@ -445,7 +445,7 @@ bool Life::person(int i, float dt, bool bailed) {
     if (r.chance(.5f)) speak(n, l ? *l : L_FLEE);
     if (r.chance(.3f)) shout(n, .35f);
   }
-  if (slot_ && (tick + i) % 12 == 0 && d < 14 && hero.aim > .3f && up(n) && !upset(n) && hero.weapon >= WP_PISTOL && !hero.dead &&
+  if (slot_ && (tick + i) % 12 == 0 && d < 14 && hero.aim > .3f && up(n) && !upset(n) && isGun(hero.weapon) && !hero.dead &&
       W.clear(n.p + vec3{0, 1.5f, 0}, me + vec3{0, 1.3f, 0})) {
     if (aimedAt(n) && n.guts > .24f && d < 11) {
       if (n.mode == M_SIT) unseat(n);

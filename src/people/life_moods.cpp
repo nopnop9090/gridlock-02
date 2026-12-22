@@ -22,6 +22,7 @@
 #include "people/lines.h"
 #include "people/walk_net.h"
 #include "people/carry.h"
+#include "weapons/blast.h"
 #include "people/life.h"
 #include "police/police.h"
 
@@ -279,7 +280,7 @@ void Life::hear(float dt, bool bailed) {
         break;
       case EV_EXPLODE:
         for (int i = 0; i < NPC_N; i++)
-          if (npc[i].on) {
+          if (npc[i].on && e.who != WHO_BLAST) {
             vec3 d = npc[i].p + vec3{0, .9f, 0} - e.p;
             float l = len(d);
             if (l < 9) {
@@ -525,7 +526,7 @@ void Life::hit(int i, vec3 at_, vec3 dv, float dmg) {
 void Life::provoke(int i, vec3 from) {
   Npc &n = npc[i];
   if (n.puppet) return;
-  bool armed = hero.weapon >= WP_PISTOL;
+  bool armed = isGun(hero.weapon);
   if (n.guts > (armed ? .97f : .62f) && !(n.kit & (KT_PRAM | KT_DOG)) && hero.veh < 0) {
     part(i);
     if (!n.vendor) leave(n);
@@ -629,7 +630,7 @@ int Life::stepOut(vec3 p, float yaw, const Look &k, int mood) {
     n.from = me;
     n.fuss = r.r(7, 12);
     n.lines = &L_FLEE;
-  } else if (n.guts > .72f && hero.veh < 0 && hero.weapon < WP_PISTOL) {
+  } else if (n.guts > .72f && hero.veh < 0 && !isGun(hero.weapon)) {
     n.mode = M_FIGHT;
     n.a = 9;
     n.fuss = r.r(8, 15);

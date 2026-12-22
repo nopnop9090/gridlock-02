@@ -87,8 +87,38 @@ enum Sfx {
   SX_BREAK_METAL,
   SX_TIMBER,
   SX_LEAK,
+  // weapons/, rendered in audio/weapon_sounds.cpp. The ones up to SX_NAIL are shots: they carry far and echo between the houses
+  SX_MAGNUM,
+  SX_SHOTGUN,
+  SX_AUTOSHOT,
+  SX_RIFLE,
+  SX_HUNTING,
+  SX_MINIGUN,
+  SX_THUMP,
+  SX_ROCKET,
+  SX_NAIL,
+  SX_BLAST,     // a hand grenade; SX_BOOM is a car
+  SX_FWOOM,     // petrol catching fire
+  SX_ARC,
+  SX_FLAME,     // this and the next three: grains, asked for again before they have faded
+  SX_SAW_IDLE,
+  SX_SAW_REV,
+  SX_SPIN,
+  SX_PUMP,
+  SX_SHELL,
+  SX_CLIP_OUT,
+  SX_CLIP_IN,
+  SX_BOLT,
+  SX_CYLINDER,
+  SX_PIN,
+  SX_BOUNCE,
+  SX_CASING,
+  SX_CHOP,
+  SX_HITMARK,
   SX_N
 };
+
+inline bool isShotSound(int s) { return s == SX_SHOT || s == SX_SMG || (s >= SX_MAGNUM && s <= SX_NAIL); }
 
 struct Svf {  // state-variable filter, stable while its cutoff moves
   float s1 = 0, s2 = 0, a1 = 0, a2 = 0, a3 = 0, k = 1;
