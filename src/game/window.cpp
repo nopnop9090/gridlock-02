@@ -32,7 +32,7 @@ static int mapKey(int code) {
       {13, K_KICK},   {14, K_HEEL},  {15, K_SHOVE},  {24, K_TRE},   {12, K_HARD},  {18, K_IMP},   {17, K_INDY},   {16, K_METHOD}, {29, K_REPLAY},
       {6, K_CAM},     {21, K_RESET}, {5, K_MUSIC},   {19, K_PAUSE}, {41, K_PAUSE}, {43, K_HELP},  {9, K_ENTER},   {10, K_BOARD}, {11, K_HORN},
       {8, K_ACT},     {20, K_Q},     {27, K_X},      {25, K_V},     {23, K_T},     {30, K_1},     {31, K_2},      {32, K_3},     {33, K_4},
-      {34, K_5}, {35, K_6}, {36, K_7}, {37, K_8}, {38, K_9}, {39, K_0}, {28, K_NIGHT}, {42, K_MEDKIT}, {52, K_THROW},      {40, K_OK},    {88, K_OK},     {SRC_SHIFT, K_MANUAL},
+      {34, K_5}, {35, K_6}, {36, K_7}, {37, K_8}, {38, K_9}, {39, K_0}, {28, K_NIGHT}, {42, K_MEDKIT}, {54, K_THROW},      {40, K_OK},    {88, K_OK},     {SRC_SHIFT, K_MANUAL},
       {SRC_CTRL, K_FIRE}, {SRC_LEFT, K_FIRE}, {SRC_RIGHT, K_AIM}};
   for (auto &q : k)
     if (q.first == code) return q.second;
