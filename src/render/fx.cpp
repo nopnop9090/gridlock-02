@@ -604,7 +604,7 @@ void Fx::emitQuads(const View &v) {  // everything translucent, sorted back to f
     if (m.kind != 7)
       for (vec3 &p : q) p.y += lift;
     const float u[4][2] = {{-1, d ? -1.f : 0.f}, {-1, d ? 1.f : 0.f}, {1, d ? 1.f : 0.f}, {1, d ? -1.f : 0.f}};
-    static const vec3 red{.105f, .006f, .005f};
+    static const vec3 red{.058f, .005f, .004f};
     quad(0, q, u, bits ? m.sb : gore ? lerp(red, red * .45f, sat(age / 60)) : col[m.kind], 1, bits ? CRUMBS : gore ? BLOOD : MARK, (float)(i % 97), 0);
     float ka = m.ka * k * (bits || gore ? 1 : d ? .82f : .74f), kb = m.kb * k * (bits || gore ? 1 : d ? .82f : .74f);
     Quad &o = qs.back();

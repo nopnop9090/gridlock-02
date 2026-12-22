@@ -113,7 +113,7 @@ struct Horde {
   long tick = 0;
   int ids = 0, alive = 0, holders = 0;
   bool hand = false;       // a script put them there: they stay although it is day
-  float debt = 0, wait = 0, holdT = 0, held = 0, spoke = 0, sayT = 6, murmur = 0;
+  float debt = 0, wait = 0, holdT = 0, held = 0, pull = 0, spoke = 0, sayT = 6, murmur = 0;
   int mash = 0, said = -1;
   struct Turned {
     int npc, id;
@@ -145,6 +145,7 @@ struct Horde {
   void apart(float dt);
   void traffic(float dt);
   void grab(float dt);
+  void pry(float dt);
   void hear();
   void feelFire(Zom &a, int i, float dt);
   void voice(Zom &a, float dt);

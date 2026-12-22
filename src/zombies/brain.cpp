@@ -780,7 +780,42 @@ void Horde::traffic(float) {  // cars, motorcycles, and whatever else rolls into
     }
 }
 
+void Horde::pry(float dt) {  // at the doors of a car that does not get away: sooner or later one of them opens
+  if (hero.mode != PM_CAR || hero.veh < 0 || hero.dead) {
+    pull = 0;
+    return;
+  }
+  Vehicle &c = cars.v[hero.veh];
+  int n = 0;
+  vec3 from;
+  float best = 1e9f;
+  for (const Zom &a : z) {
+    if (!a.walks() || a.prey != ZT_HERO || a.legless() || (a.st != ZS_ROAM && a.st != ZS_STRIKE) || dot(a.p - c.p, a.p - c.p) > 36) continue;
+    float gap;
+    vec3 hull;
+    preyAt(a, gap, hull);
+    if (gap > .95f * a.scale || fabsf(hull.y - a.p.y) > 1.8f) continue;
+    n += a.kind == ZK_BRUTE ? 3 : 1;
+    const float side = fabsf(c.local(a.p).x);  // the one closest to a door gets him
+    if (side < best) best = side, from = a.p;
+  }
+  const uint32_t panes = 1u << VP_GLASS_L | 1u << VP_GLASS_RT;
+  if (n && len(c.v) < 3) pull += dt * .065f * std::min(n, 6) * (c.broken & panes ? 1.7f : 1.f);
+  else pull = std::max(0.f, pull - dt * .4f);
+  if (pull > .3f) gDash.hint("DRIVE. They have the door", .15f);
+  if (pull < 1) return;
+  pull = 0;
+  const vec3 f = norm(flat(from - c.p) + vec3{1e-3f, 0, 0});
+  noiseAt(SX_DOOR, c.p, 1, .8f);
+  noiseAt(SX_GLASS, c.p, .6f);
+  cry(SX_Z_GROWL, from, 1);
+  hero.hurt(.06f);
+  player.thrown(f * 3.6f + vec3{0, 1.4f, 0}, {f.z, 0, -f.x});
+  player.shake = std::max(player.shake, .5f);
+}
+
 void Horde::grab(float dt) {  // hands on him: each one slows him down, three hold him
+  pry(dt);
   holders = 0;
   for (Zom &a : z) holders += a.on && a.st == ZS_HOLD;
   if (!holders || hero.mode != PM_FOOT) {

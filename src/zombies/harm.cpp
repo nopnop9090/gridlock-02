@@ -282,7 +282,7 @@ bool Horde::harm(int i, ZomPart part, vec3 at_, vec3 dv, float dmg, int weapon, 
   }
   const float limb = s.limb;
   a.part[part] += dmg;
-  a.blood = std::min(1.f, a.blood + .10f + .12f * dmg);
+  a.blood = std::min(1.f, a.blood + .05f + .08f * dmg);
   if (part == ZP_HEAD) d *= s.headK;
   if (part >= ZP_ARM_L) d *= part >= ZP_LEG_L ? .45f : .35f;
   // ---- what comes off

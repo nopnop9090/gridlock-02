@@ -103,7 +103,7 @@
     if(em<.02){
       if(id==18){ float v=1.-abs(ns(b.xy*3.1+b.z*2.3+n2*.25)*2.-1.); alb*=mix(vec3(1.),vec3(.52,.50,.62),smoothstep(.80,.97,v)*.75); alb=mix(alb,alb*vec3(.72,.55,.60),smoothstep(.48,.72,n1)*.8); alb*=.72+.5*n2; rough=.5; }
       else alb*=mix(1.,.30+.75*n2,.75*smoothstep(.30,.75,n1+.18*smoothstep(1.1,.1,b.y)));
-      float low=smoothstep(.62,.0,b.y),bl=vK.x*1.25-.55+n1*.55+n2*.45-.25*low+.15*smoothstep(1.0,1.35,b.y)*step(0.,b.x)*step(b.y,1.45)-.20*step(1.45,b.y)+.42*smoothstep(.075,.02,length(vec2(b.y-1.515,b.z)))*step(.04,b.x),wet_=smoothstep(.62,.74,bl); alb=mix(alb,mix(vec3(.105,.006,.004),vec3(.030,.004,.003),n3),wet_*.93); rough=mix(rough,.24,wet_*.85); spec=mix(spec,.05,wet_);
+      float low=smoothstep(.62,.0,b.y),bl=vK.x*.56-.34+n1*.55+n2*.45-.25*low+.15*smoothstep(1.0,1.35,b.y)*step(0.,b.x)*step(b.y,1.45)-.20*step(1.45,b.y)+.42*smoothstep(.075,.02,length(vec2(b.y-1.515,b.z)))*step(.04,b.x),wet_=smoothstep(.62,.74,bl); alb=mix(alb,mix(vec3(.070,.006,.004),vec3(.024,.004,.003),n3),wet_*.93); rough=mix(rough,.24,wet_*.85); spec=mix(spec,.05,wet_);
       float ch=smoothstep(1.05-vK.y*1.15,1.2-vK.y*1.15,n1*.6+n2*.5); alb=mix(alb,vec3(.012,.010,.009)*(.6+n3),ch*step(.001,vK.y)); ember=ch*step(.001,vK.y)*smoothstep(.62,.8,ns(b.xy*5.3+vec2(b.z*4.,-uTime*.10)))*.9; }
     if(vK.z>0.){ float d=ns(b.xy*3.7+b.z*2.9)*.55+n2*.30+.15*(1.-b.y*.5),k=vK.z*1.15-.08; if(d<k) discard; ember+=smoothstep(.10,.0,d-k)*2.2; alb=mix(alb,vec3(.055,.052,.050),smoothstep(0.,.35,vK.z)); em*=1.-smoothstep(.2,.7,vK.z); emi=alb*em; }
     emi+=vec3(1.,.23,.03)*ember*.55; }
