@@ -96,9 +96,12 @@ SaveData Saves::take() const {
   d.weapon = hero.weapon;
   d.armor = hero.armor;
   d.guns = 0;
+  d.kept = hero.kept;
   for (int i = 0; i < WP_N; i++) {
     d.guns |= (uint64_t)hero.has[i] << i;
     d.ammo[i] = hero.ammo[i];
+    d.mag[i] = hero.mag[i];
+    d.up[i] = hero.up[i].pack();
   }
   d.rides = M.owns;
   d.pick = (int)M.pick;
@@ -194,9 +197,13 @@ void Saves::apply(const SaveData &d) {
   hero.cash = d.cash;
   hero.armor = d.armor;
   hero.weapon = d.weapon;
+  hero.kept = (uint32_t)d.kept;
   for (int i = 0; i < WP_N; i++) {
     hero.has[i] = d.guns >> i & 1;
     hero.ammo[i] = d.ammo[i];
+    hero.up[i].unpack(d.up[i]);
+    hero.mag[i] = std::min(d.mag[i], arsenal.magSize(i));
+    if (!hero.mag[i]) hero.mag[i] = std::min(hero.ammo[i], arsenal.magSize(i)), hero.ammo[i] -= hero.mag[i];  // older games knew no magazines
   }
   sk8.cb = Combo();
   sk8.score = d.score;

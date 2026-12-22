@@ -255,7 +255,7 @@ void Police::write(Snap &s) const {
       o.react = n.react;
       o.gaze = 0;
       const bool drawn = n.role == AR_THUG ? n.hostile || !n.gun() : n.aim > .05f || (n.role == AR_SWAT) || (hero.stars() >= 3 && n.job != Actor::BEAT);
-      o.item = drawn || n.swing >= 0 ? (int16_t)((n.swing >= 0 && n.blow == 4 ? WP_BAT : n.weapon) | (n.flash > 0 ? 16 : 0)) : (int16_t)0;
+      o.item = drawn || n.swing >= 0 ? (int16_t)((n.swing >= 0 && n.blow == 4 ? WP_BAT : n.weapon) | (n.flash > 0 ? ITEM_FLASH : 0)) : (int16_t)0;
       if (n.rag >= 0) {
         o.pose = PK_RAGDOLL;
         o.a = (float)(RAG_N + n.rag);

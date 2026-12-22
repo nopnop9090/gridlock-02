@@ -70,6 +70,7 @@ struct Player {
   vec3 aimDir{1, 0, 0}, aimAt, camEye;
   bool aiming = false, lookBack = false;
   GpuMesh gun[WP_N];
+  bool lostNight = false;  // he died in zombie time, for ending(): set by whoever ends the night at that moment
   float turn = 0,
         mouseT = 0;  // aimAt: the point being aimed at; camEye: written by the camera; turn: aiming with the keys alone, left and right turn the camera
 
@@ -134,7 +135,7 @@ struct Player {
   // ---- fists, bat and guns ----
   float lungeV = 0, stow = 0, stowT = 0;  // stow: the board is under his arm at 0 and on his back at 1
   vec3 chestOf(int i) const;
-  bool gunOut() const { return hero.weapon >= WP_PISTOL; }
+  bool gunOut() const { return isGun(hero.weapon); }
   bool pick(vec3 o, vec3 d, float range, float cone, int &npc, int &car) const;
   vec3 muzzle() const {
     vec3 h = sk.j[J_HAR];

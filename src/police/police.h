@@ -37,7 +37,7 @@ struct Actor {  // slot k is person NPC_N + k for everybody else (life.npc, Snap
   const char *say = nullptr;
   Look look;  // at: what the gun points at. hold: seconds of having a grip on the suspect. lost: seconds since he saw him. duck: seconds left behind cover.
               // open: his last look along the barrel showed nothing in the way
-  bool gun() const { return weapon >= WP_PISTOL; }
+  bool gun() const { return isGun(weapon); }
 };
 
 struct Squad {  // a car with people in it who act together

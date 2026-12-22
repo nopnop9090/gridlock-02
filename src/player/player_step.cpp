@@ -37,6 +37,7 @@
 #include "skate/skater.h"
 #include "skate/skater_step.h"
 #include "player/player.h"
+#include "night/night.h"
 
 // ---- knocked about ----------------------------------------------------------
 void Player::limp(const Input &in, float dt) {
@@ -128,11 +129,8 @@ void Player::ending(float dt) {
   hero.heat = 0;
   hero.stamina = 1;
   hero.cash -= std::min(hero.cash / 2, std::max(100L, std::min(500L, hero.cash / 10)));
-  for (int i = 1; i < WP_N; i++) {
-    hero.has[i] = false;
-    hero.ammo[i] = 0;
-  }
-  hero.weapon = WP_FISTS;
+  arsenal.died(lostNight || night.on());
+  lostNight = false;
   W.stream(q.p, {0, 0, 0}, true);
   vec3 p = freeNear(q.p, q.p.y + 1.2f);
   toFoot(p, q.yaw);
@@ -645,9 +643,9 @@ void Player::makeGuns() {
   gun[WP_SMG].upload(m);
 }
 
-void Player::drawItem(const Skel &k, int item, vec3 aim) {  // whatever anyone holds in the right fist: Weapon in the low bits, 16 for the muzzle flash.
+void Player::drawItem(const Skel &k, int item, vec3 aim) {  // whatever anyone holds in the right fist: Weapon in the low bits, ITEM_FLASH for the muzzle flash.
                                                                 // aim: where a gun points, else along the forearm. Police use it too
-  int w = item & 15;
+  int w = item & ITEM_WEAPON;
   if (w <= 0 || w >= WP_N) return;
   if (!gun[w].n) makeGuns();
   vec3 h = k.j[J_HAR], fd = norm(h - k.j[J_ELR]), pm = k.j[J_PMR] - h;
@@ -657,14 +655,14 @@ void Player::drawItem(const Skel &k, int item, vec3 aim) {  // whatever anyone h
   if (len(x) < .1f) return;
   x = norm(x);
   vec3 z = cross(-pm, x), o = h + x * .075f + pm * .028f;
-  if (w >= WP_PISTOL && len(aim) > .1f) {
+  if (isGun(w) && len(aim) > .1f) {
     x = norm(lerp(x, norm(aim), sat(len(aim))));
     z = norm(projPlane({0, 1, 0}, x));
     o = h + fd * .06f + pm * .028f;
   }
   mat4 X = frame(x, cross(z, x), z, o);
   R.inst(&gun[w], X);
-  if (item & 16) {
+  if (item & ITEM_FLASH) {
     vec3 m = xform(X, {w == WP_SMG ? .40f : .20f, 0, .075f});
     R.light(m, vec3{1, .72f, .35f} * 4.f, 3.6f);
   }
@@ -721,7 +719,7 @@ void Player::write(Snap &s) const {
   s.heading = hero.yaw;
   s.flags = hero.mode == PM_FOOT && ground ? SNF_GROUND : 0;
   if (hero.mode == PM_RAGDOLL && rag.upT < 0) s.flags |= SNF_BAIL;
-  s.item = hero.mode == PM_FOOT && act != A_CLIMB && act != A_VAULT && act != A_FENCE ? hero.weapon | (flashT > 0 ? 16 : 0) : 0;
+  s.item = hero.mode == PM_FOOT && act != A_CLIMB && act != A_VAULT && act != A_FENCE ? hero.weapon | (flashT > 0 ? ITEM_FLASH : 0) : 0;
   s.aim = hero.mode == PM_FOOT && gunOut() ? aimDir * aimW : vec3{0, 0, 0};
   s.boardP = hero.p;
   if (carried(s.boardP, s.boardQ)) s.flags |= SNF_BOARD;

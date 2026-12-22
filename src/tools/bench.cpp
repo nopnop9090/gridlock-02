@@ -184,7 +184,8 @@ void Bench::learn() {
   tools::variable("weapon", [](double v) {
     const int w = std::max(0, std::min(WP_N - 1, (int)v));
     hero.has[w] = true;
-    hero.ammo[w] = std::max(hero.ammo[w], 100);
+    hero.ammo[w] = std::max(hero.ammo[w], isMelee(w) ? 0 : 100);
+    hero.mag[w] = arsenal.magSize(w);
     hero.weapon = w;
   });
   auto num = [](const char *n, std::function<double()> f) { tools::report(n, [f] { return fmt("%.6g", f()); }); };
@@ -205,7 +206,7 @@ void Bench::learn() {
   num("money", [] { return (double)hero.cash; });
   num("wanted", [] { return hero.stars(); });
   num("weapon", [] { return hero.weapon; });
-  num("ammo", [] { return hero.ammo[hero.weapon]; });
+  num("ammo", [] { return arsenal.rounds(hero.weapon); });
   tools::report("veh", [] { return hero.veh < 0 ? std::string("null") : tools::quote(VEH[cars.v[hero.veh].kind].name); });
   num("hour", [] { return gEnv.hour; });
   num("rain", [] { return gEnv.rain; });

@@ -93,6 +93,7 @@ void Game::init(const std::function<void(float)> &show) {
   life.init();
   traffic.init();
   police.init();
+  arsenal.init();
   zombies.init();
   wreckage.init();
   missions.init();

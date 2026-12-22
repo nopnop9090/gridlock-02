@@ -28,7 +28,7 @@ struct Hud {
   static Fx ol(float w, unsigned c = Ink::NIGHT, float drop = 0);
   void take(float x, float y, float w, float h) { busy.push_back({x, y, w, h}); }
   bool project(vec3 p, float &x, float &y) const;
-  static bool gun() { return hero.weapon >= WP_PISTOL; }
+  static bool gun() { return isGun(hero.weapon); }
   static int guide(int mode, int veh);
 
   // ---- figures that roll like a meter's ----

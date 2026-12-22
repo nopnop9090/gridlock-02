@@ -6,6 +6,7 @@
 #include "core/math.h"
 #include "people/skeleton.h"
 #include "vehicles/vehicle.h"
+#include "weapons/arsenal.h"
 
 // ---- one instant of the world -----------------------------------------------
 // Everything that moves is written into a Snap each tick. The live view and the replay both draw from interpolated Snaps, so a replay shows exactly what
@@ -95,6 +96,12 @@ enum PoseKind {
   PK_ENTER
 };  // NpcS::pose. RAGDOLL: a = index into Snap::rag
 
+// The weapon in his hands, for drawing. dir, up: how it lies when both hands hold it, dir 0 when it just follows the fist.
+struct ArmS {
+  vec3 dir, up;
+  float reload = -1, turn = 0, work = 0, glow = 0;
+};  // reload: 0..1 through it, -1 not. turn: angle of barrels or chain. work: 1 just fired .. 0 the slide, pump or bolt is home. glow: heat, charge
+
 struct Snap {
   float t = 0, hour = 17;
   Skel sk;
@@ -103,7 +110,8 @@ struct Snap {
   vec3 pos, vel, up{0, 1, 0};
   float heading = 0, shake = 0;
   int flags = 0, mode = PM_BOARD, veh = -1, item = 0;
-  vec3 aim;  // item: what is in the player's hand (a Weapon), + 16 while the muzzle flashes; aim: where he points a gun, 0 when he does not
+  vec3 aim;  // item: what is in the player's hand (ITEM_ bits); aim: where he points a gun, 0 when he does not
+  ArmS arm;
   NpcS npc[NPC_ALL];
   BirdS bird[BIRD_N];
   VehS veh_[VEH_MAX];
@@ -117,8 +125,6 @@ inline float lerpAng(float a, float b, float t) { return a + wrapPi(b - a) * t; 
 void mixSnap(Snap &o, const Snap &a, const Snap &b, float t);
 
 // The player, as every other system sees them. p, v and yaw are right in every mode.
-enum Weapon { WP_FISTS, WP_BAT, WP_PISTOL, WP_SMG, WP_N };
-
 struct Hero {
   PMode mode = PM_BOARD;
   vec3 p{-33, 0, -1}, v;
@@ -127,8 +133,10 @@ struct Hero {
   float hp = 1, armor = 0, stamina = 1;
   long cash = 40;
   float heat = 0;
-  int weapon = WP_FISTS, ammo[WP_N] = {};
-  bool has[WP_N] = {true, false, false, false};
+  int weapon = WP_FISTS, ammo[WP_N] = {}, mag[WP_N] = {};  // ammo: in the pockets; mag: in the weapon
+  bool has[WP_N] = {true};
+  Upgrades up[WP_N];
+  uint32_t kept = 0;  // bought, not found: he has them back after hospital
   bool dead = false, busted = false;
   float deadT = 0, aim = 0;
   vec3 look{1, 0, 0};  // heat: 0..5 stars; look: where the camera points

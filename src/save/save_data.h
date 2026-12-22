@@ -23,9 +23,9 @@
 #include "ui/hud.h"
 
 struct SaveData {
-  uint64_t jobs = 0, guns = 1, tapes = 0, jumps = 0, races = 0, spots = 0, list = 0, known = 0;
+  uint64_t jobs = 0, guns = 1, kept = 0, tapes = 0, jumps = 0, races = 0, spots = 0, list = 0, known = 0;
   long cash = 40, earned = 0, score = 0, combo = 0;  // sets of small numbers, a bit for each. list: what Lorraine still wants; known: lessons he needs no more
-  int weapon = 0, ammo[WP_N] = {}, pick = 0, bought = 0, stolen = 0, crashes = 0, wrecks = 0, busts = 0, wipes = 0, told[Hud::L_N] = {}, coach[3] = {};
+  int weapon = 0, ammo[WP_N] = {}, mag[WP_N] = {}, up[WP_N] = {}, pick = 0, bought = 0, stolen = 0, crashes = 0, wrecks = 0, busts = 0, wipes = 0, told[Hud::L_N] = {}, coach[3] = {};
   std::vector<std::pair<int, unsigned>> rides;
   std::vector<std::string>
       skated;  // rides: kind and colour of what is his; skated: rails and ledges that have counted as new; coach: how far the first steps on the board are
@@ -47,7 +47,10 @@ struct SaveData {
     v.num("vesper_gone", gone, 0, 1);
     v.num("murray_rang", asked, 0, 1);
     v.set("guns", guns, WP_N);
-    v.row("ammo", ammo, WP_N, 0, 999);
+    v.set("bought_guns", kept, WP_N);
+    v.row("ammo", ammo, WP_N, 0, 9999);
+    v.row("loaded", mag, WP_N, 0, 999);
+    v.row("upgrades", up, WP_N, 0, 63);
     v.num("weapon", weapon, 0, WP_N - 1);
     v.num("armor", armor, 0, 1);
     v.set("tapes", tapes, TAPE_N);
