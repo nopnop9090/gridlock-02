@@ -470,7 +470,7 @@ vec3 Player::wish(const Input &in) const {
 }
 
 void Player::onFoot(const Input &in, float dt) {
-  if (in.hit[K_RESET] && ground && act == A_MOVE && len(hv) < .6f && sinceMode > 1) {
+  if (in.hit[K_RESET] && !WEAPON[hero.weapon].mag && ground && act == A_MOVE && len(hv) < .6f && sinceMode > 1) {
     vec3 p = hero.p;
     float y = hero.yaw;
     if (Skater::sidewalk(p, y)) {
@@ -496,7 +496,7 @@ void Player::onFoot(const Input &in, float dt) {
   arms(in, dt);
   if (hero.mode != PM_FOOT) return;
   mouseT = in.mx != 0 || in.my != 0 ? 3 : mouseT - dt;
-  turn = aiming && in.down[K_Q] && lockNpc < 0 && lockCar < 0 && mouseT < 0 ? axis(in, K_RIGHT, K_LEFT) : 0;
+  turn = aiming && in.down[K_Q] && lockNpc < 0 && lockCar < 0 && lockZom < 0 && mouseT < 0 ? axis(in, K_RIGHT, K_LEFT) : 0;
   if (turn != 0) {
     vec3 c = norm(flat(hero.look));
     w = c * dot(w, c);
@@ -513,7 +513,7 @@ void Player::onFoot(const Input &in, float dt) {
   } else
     hero.stamina = std::min(1.f, hero.stamina + dt / 9);
   windedT -= dt;
-  float top = sneaking ? 1.6f : aiming ? 2.3f : sprint ? 7.1f : 4.0f;
+  float top = (sneaking ? 1.6f : aiming ? 2.3f : sprint ? 7.1f : 4.0f) * slow();
   if (slope.y < .9f) top *= lerp(.55f, 1.f, sat((slope.y - .6f) / .3f));
   actT += dt;
   if (act == A_ROLL) {

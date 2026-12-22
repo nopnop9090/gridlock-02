@@ -37,7 +37,8 @@ struct Audio : Mixer {
 
   // Sounds the player makes himself, or that belong to the screen. Volume 1 is loud.
   void play(int sfx, float vol = 1, float pan = 0, float pitch = 1) {
-    bool ui = sfx == SX_BANK || sfx == SX_CASH || sfx == SX_STAR || sfx == SX_TAPE || (sfx >= SX_PAGER && sfx <= SX_CHECKPOINT) || (sfx >= SX_ALERT && sfx <= SX_NIGHT_UI);
+    bool ui = sfx == SX_BANK || sfx == SX_CASH || sfx == SX_STAR || sfx == SX_TAPE || (sfx >= SX_PAGER && sfx <= SX_CHECKPOINT) || sfx == SX_HITMARK ||
+              (sfx >= SX_ALERT && sfx <= SX_NIGHT_UI);
     jot({gTime, hero.p, vol, pan, pitch, (int16_t)sfx, (int8_t)(ui ? AT_SCREEN : AT_HERO)});
   }
   // Sounds that happen somewhere. vol is how loud it is from a few steps away; distance, direction, walls and the time sound takes to arrive are worked out

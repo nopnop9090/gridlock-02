@@ -30,6 +30,7 @@
 #include "people/life_crowd.h"
 #include "traffic/traffic.h"
 #include "police/police.h"
+#include "weapons/blast.h"
 #include "skate/skater.h"
 #include "player/player.h"
 #include "player/player_step.h"
@@ -145,7 +146,7 @@ void Police::hear() {
       crime(.3f, 1, e.p);
     else if (e.type == EV_WRECKED && me && c)
       crime(c->driver == DR_COP || c->siren ? 1.f : .8f, c->driver == DR_COP || c->siren ? 3 : 2, e.p, c->driver == DR_COP);
-    if (e.type == EV_EXPLODE)
+    if (e.type == EV_EXPLODE && e.who != WHO_BLAST)
       for (int k = 0; k < LAW_N; k++)
         if (a[k].on) {
           vec3 d = a[k].p + vec3{0, .9f, 0} - e.p;

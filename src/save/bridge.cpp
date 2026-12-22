@@ -7,6 +7,7 @@
 
 #include "core/math.h"
 #include "render/view.h"
+#include "weapons/projectiles.h"
 #include "world/world.h"
 #include "vehicles/specs.h"
 #include "vehicles/vehicle.h"
@@ -224,6 +225,8 @@ void Saves::apply(const SaveData &d) {
   night.rearm();
   if (d.next >= 0 && Night::EVERY[night.every]) night.next = std::max(90.f, d.next);  // never straight away
   police.clear();
+  shots.clear();
+  player.disarm();
   hero.dead = hero.busted = false;
   hero.deadT = hero.heat = hero.aim = 0;
   hero.hp = progress.cap();

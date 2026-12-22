@@ -39,6 +39,9 @@
 #include "player/player.h"
 #include "night/night.h"
 #include "night/progress.h"
+#include "weapons/blast.h"
+#include "weapons/hold.h"
+#include "weapons/models.h"
 
 // ---- knocked about ----------------------------------------------------------
 void Player::limp(const Input &in, float dt) {
@@ -179,7 +182,7 @@ void Player::events() {
       if (in_) {
         hero.hurt(3);
         thrown(vec3{r.r(-2, 2), 6, r.r(-2, 2)}, r.dir() * 4);
-      } else if (l < 9 && hero.mode != PM_CAR) {
+      } else if (e.who != WHO_BLAST && l < 9 && hero.mode != PM_CAR) {
         float k = 1 - l / 9;
         hero.hurt(k * 1.1f);
         shake = std::max(shake, k);
@@ -345,6 +348,24 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
   m.crouch = std::max(sneaking ? .8f : 0, dip);
   if (aiming && m.speed > .1f) m.dir = wrapPi(atan2f(hv.z, hv.x) - hero.yaw);
   const float grip = hero.weapon ? 1.f : 0;
+  arm.dir = arm.up = {0, 0, 0};
+  auto armed = [&](BodyIn &o) {  // both hands where the weapon wants them
+    HoldIn h;
+    h.w = held();
+    h.aim = isAimed(h.w) ? aimW : 0;
+    h.dir = aimDir;
+    h.F = F;
+    h.kick = kick;
+    h.work = arm.work;
+    h.reload = arm.reload;
+    h.busy = quick ? 0 : busy;
+    h.phase = phase;
+    h.speed = m.speed;
+    h.clock = clock;
+    h.cock = cock;
+    h.toss = tossT;
+    holdWeapon(o, h, arm.dir, arm.up);
+  };
   if (act == A_CLIMB || act == A_VAULT || act == A_FENCE) {
     float sc;
     const float u = climbT(sc);
@@ -382,7 +403,7 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
   }
   if (act == A_HIT && clip) {
     BodyIn o = poseBody(b, hero.yaw, keyAt(*clip, actT), look, 1);
-    if (clip == &CL_BAT) {
+    if (clip == &CL_BAT && !blade) {
       vec3 rt = cross(F, U);
       float a = lerp(-2.6f, 2.2f, smooth(.10f, .34f, actT));
       a = lerp(a, 1.2f, smooth(.36f, .6f, actT));
@@ -391,6 +412,8 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
       gripAlong(o, 1, t);
       gripAlong(o, 0, t);
     }
+    if (clip == &CL_BAT && blade) swingWeapon(o, hero.weapon, combo, actT / actD, F, arm.dir, arm.up);
+    if (clip == &CL_KICK && twoHands(hero.weapon)) armed(o);
     return o;
   }
   if (act == A_AIR) {
@@ -407,11 +430,11 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
       k.v[q ? KP_RX : KP_LX] += .14f * fl * sinf(a);
     }
     BodyIn o = poseBody(b, hero.yaw, k, look, grip);
-    if (aimW > .02f) aimPose(o, aimDir, hero.weapon == WP_SMG, aimW, kick);
+    if (held() > WP_BAT) armed(o);
     return o;
   }
   if (progress.use >= 0 && act == A_MOVE && len(hv) < 1.2f) return poseBody(b, hero.yaw, keyAt(CL_WATCH, .45f + .55f * sinf(progress.use * 2.1f)), look, grip);
-  if (idleClip >= 0 && act == A_MOVE) return poseBody(b, hero.yaw, keyAt(idler(), actT), look, grip);
+  if (idleClip >= 0 && act == A_MOVE && !twoHands(hero.weapon)) return poseBody(b, hero.yaw, keyAt(idler(), actT), look, grip);
   BodyIn o = moveBody(b, hero.yaw, m, look, clock);
   float gl = 0, gr = 0;
   if (ground && plat < 0) {
@@ -433,27 +456,18 @@ BodyIn Player::standing(float dt) {  // everything he does on his own two feet, 
     o.spine = norm(o.spine - flat(slope) * .35f);
     for (int q = 0; q < 2; q++) (q ? o.haR : o.haL) += U * .28f + cross(F, U) * (q ? .24f : -.24f);
   }
-  if (grip > 0 && aimW < .5f)
-    for (int q = 0; q < 2; q++)
-      if (q || hero.weapon == WP_SMG) {
-        if (hero.weapon == WP_SMG) {
-          vec3 rt = cross(F, U), g = o.pelvis + F * .24f + U * .16f + rt * .08f;
-          reachTo(o, q, q ? g : g + F * .16f - rt * .16f + U * .05f, -U + (q ? rt : -rt), 1, q ? rt * -.112f : U * .11f);
-        } else if (len(o.pmR) < .1f)
-          gripAlong(o, 1, norm(F + U * (hero.weapon == WP_BAT ? -.35f : -.9f)));
-      }
-  if (aimW > .02f) {
-    if (gunOut())
-      aimPose(o, aimDir, hero.weapon == WP_SMG, aimW, kick);
-    else {
-      PoseKey g = keyAt(CL_JAB, 0);
-      BodyIn e = poseBody(b, hero.yaw, g, look, 1);
+  const bool bare = len(o.pmR) < .1f;
+  if (held() > WP_FISTS && bare) armed(o);
+  if (aimW > .02f && !isAimed(held())) {  // fists or a club up
+    PoseKey g = keyAt(CL_JAB, 0);
+    BodyIn e = poseBody(b, hero.yaw, g, look, 1);
+    if (!twoHands(hero.weapon)) {
       o.haL = lerp(o.haL, e.haL, aimW);
       o.haR = lerp(o.haR, e.haR, aimW);
       o.pmL = e.pmL;
       o.pmR = e.pmR;
-      o.look = norm(aimDir);
     }
+    o.look = norm(aimDir);
   }
   if (hero.busted) {
     BodyIn e = poseBody(b, hero.yaw, keyAt(CL_HANDSUP, .5f), look);
@@ -503,7 +517,7 @@ BodyIn Player::swimmer() const {  // crawl when he is going somewhere, treading 
 
 void Player::pose(float dt) {
   const bool busy =
-      hero.mode != PM_FOOT || act == A_CLIMB || act == A_FENCE || act == A_ROLL || act == A_HIT || hero.weapon == WP_SMG || hero.busted || aimW > .2f;
+      hero.mode != PM_FOOT || act == A_CLIMB || act == A_FENCE || act == A_ROLL || act == A_HIT || twoHands(hero.weapon) || cock > 0 || tossT >= 0 || hero.busted || aimW > .2f;
   stowT = busy && !(hero.mode == PM_ENTER && stage == S_WALK) ? .8f : stowT - dt;
   stow = damp(stow, stowT > 0 ? 1 : 0, 11, dt);
   if (hero.mode == PM_RAGDOLL) {
@@ -601,79 +615,29 @@ bool Player::carried(vec3 &p, quat &q) const {
 }
 
 // ---- drawing, from the snapshot only ----------------------------------------
-void Player::makeGuns() {
-  Mesh m;
-  MB b(&m);
-  b.st = S(0xb98a4e, M_WOOD, .45f);
-  Ring w[] = {{{0, 0, -.13f}, {.017f, 0, 0}, {0, .017f, 0}, rgb(0x3a2a1c)}, {{0, 0, -.115f}, {.014f, 0, 0}, {0, .014f, 0}, rgb(0x2a2422)},
-              {{0, 0, .12f}, {.014f, 0, 0}, {0, .014f, 0}, rgb(0x2a2422)},  {{0, 0, .13f}, {.0145f, 0, 0}, {0, .0145f, 0}, rgb(0xc09a5e)},
-              {{0, 0, .40f}, {.024f, 0, 0}, {0, .024f, 0}, rgb(0xc8a468)},  {{0, 0, .62f}, {.032f, 0, 0}, {0, .032f, 0}, rgb(0xcfae72)},
-              {{0, 0, .70f}, {.030f, 0, 0}, {0, .030f, 0}, rgb(0xcfae72)},  {{0, 0, .715f}, {.012f, 0, 0}, {0, .012f, 0}, rgb(0xcfae72)}};
-  for (auto &r_ : w) {
-    r_.mat = M_PLAIN;
-    r_.rough = .45f;
-  }
-  b.loft(w, 8, 12);
-  gun[WP_BAT].upload(m);
-  m.clear();  // built along z, the thumb side of the fist
-  b.st = S(0x23252a, M_METAL, .38f, 0, .5f);
-  b.roundBox({.055f, 0, .062f}, {.095f, .012f, .017f}, .004f);
-  b.st = S(0x3a3d44, M_METAL, .30f, 0, .7f);
-  b.roundBox({.052f, 0, .078f}, {.100f, .0115f, .011f}, .003f);
-  b.cyl({.14f, 0, .070f}, {.158f, 0, .070f}, .006f, .006f, 8);
-  b.st = S(0x17181b, M_PLAIN, .7f);
-  b.X = mTrans({-.012f, 0, .0f}) * mQuat(qaxis({0, 1, 0}, .22f));
-  b.roundBox({0, 0, -.008f}, {.021f, .0135f, .058f}, .005f);
-  b.X = mat4();
-  b.st = S(0x23252a, M_METAL, .4f, 0, .5f);
-  b.box({.045f, 0, .025f}, {.022f, .003f, .003f});
-  b.box({.066f, 0, .036f}, {.003f, .003f, .013f});
-  b.box({.142f, 0, .092f}, {.004f, .002f, .004f});
-  gun[WP_PISTOL].upload(m);
-  m.clear();
-  b.st = S(0x1f2125, M_METAL, .45f, 0, .5f);
-  b.roundBox({.09f, 0, .075f}, {.155f, .018f, .030f}, .006f);
-  b.st = S(0x2c2f35, M_METAL, .35f, 0, .6f);
-  b.cyl({.24f, 0, .080f}, {.36f, 0, .080f}, .010f, .010f, 10);
-  b.cyl({.31f, 0, .080f}, {.365f, 0, .080f}, .014f, .014f, 10);
-  b.st = S(0x141518, M_PLAIN, .7f);
-  b.roundBox({0, 0, -.005f}, {.021f, .014f, .058f}, .005f);
-  b.roundBox({.165f, 0, .030f}, {.034f, .017f, .022f}, .006f);
-  b.st = S(0x2a2c31, M_METAL, .4f, 0, .5f);
-  b.X = mTrans({.085f, 0, .0f}) * mQuat(qaxis({0, 1, 0}, -.14f));
-  b.roundBox({0, 0, -.045f}, {.017f, .011f, .095f}, .003f);
-  b.X = mat4();
-  b.st = S(0x1b1d21, M_METAL, .5f, 0, .4f);
-  b.box({-.13f, 0, .088f}, {.070f, .006f, .006f});
-  b.box({-.13f, 0, .050f}, {.070f, .005f, .005f});
-  b.roundBox({-.205f, 0, .055f}, {.008f, .014f, .050f}, .004f);
-  b.box({.20f, 0, .112f}, {.004f, .003f, .008f});
-  b.box({-.02f, 0, .112f}, {.008f, .008f, .007f});
-  gun[WP_SMG].upload(m);
-}
-
-void Player::drawItem(const Skel &k, int item, vec3 aim) {  // whatever anyone holds in the right fist: Weapon in the low bits, ITEM_FLASH for the muzzle flash.
-                                                                // aim: where a gun points, else along the forearm. Police use it too
-  int w = item & ITEM_WEAPON;
+void Player::drawItem(const Skel &k, int item, vec3 aim, const ArmS *a) {  // whatever anyone holds in the right fist: Weapon in the low bits, ITEM_FLASH for the
+                                                                           // muzzle flash. aim: where a gun points, else along the forearm. Police use it too
+  const int w = item & ITEM_WEAPON;
   if (w <= 0 || w >= WP_N) return;
-  if (!gun[w].n) makeGuns();
-  vec3 h = k.j[J_HAR], fd = norm(h - k.j[J_ELR]), pm = k.j[J_PMR] - h;
-  if (len(pm) < .05f) pm = restPalm(fd, cross(norm(k.j[J_CHEST] - k.j[J_PELVIS]), norm(k.j[J_SHR] - k.j[J_SHL])), {0, 1, 0}, 1);
-  pm = norm(pm);
-  vec3 x = projPlane(fd, pm);
-  if (len(x) < .1f) return;
-  x = norm(x);
-  vec3 z = cross(-pm, x), o = h + x * .075f + pm * .028f;
-  if (isGun(w) && len(aim) > .1f) {
-    x = norm(lerp(x, norm(aim), sat(len(aim))));
-    z = norm(projPlane({0, 1, 0}, x));
-    o = h + fd * .06f + pm * .028f;
+  static const ArmS still;
+  const ArmS &s = a ? *a : still;
+  mat4 X;
+  if (a && len(a->dir) > .1f) {
+    if (!weaponFrame(k, w, a->dir, a->up, X)) return;
+  } else {
+    if (!weaponFrame(k, w, {0, 0, 0}, {0, 1, 0}, X)) return;
+    if (!isMelee(w) && len(aim) > .1f) {
+      const vec3 h = k.j[J_HAR], fd = norm(h - k.j[J_ELR]), x0{X.m[0], X.m[1], X.m[2]};
+      vec3 pm = k.j[J_PMR] - h;
+      pm = len(pm) < .05f ? vec3{0, 0, 0} : norm(pm);
+      const vec3 x = norm(lerp(x0, norm(aim), sat(len(aim)))), z = norm(projPlane({0, 1, 0}, x));
+      X = frame(x, cross(z, x), z, h + fd * .06f + pm * .028f);
+    }
   }
-  mat4 X = frame(x, cross(z, x), z, o);
-  R.inst(&gun[w], X);
+  armory.draw(w, X, s);
   if (item & ITEM_FLASH) {
-    vec3 m = xform(X, {w == WP_SMG ? .40f : .20f, 0, .075f});
-    R.light(m, vec3{1, .72f, .35f} * 4.f, 3.6f);
+    const float big = clampf(.7f + WEAPON[w].recoil * .22f, .8f, 1.8f);
+    R.light(xform(X, WEAPON[w].muzzle), (w == WP_ARC ? vec3{.5f, .9f, 2.2f} : vec3{1, .72f, .35f}) * (4.f * big), 3.6f * big);
   }
 }
 
@@ -682,35 +646,8 @@ void Player::draw(MB &b, const Snap &s, const View &v) {
   bool hide = false;
   if (hide || len(v.eye - s.sk.j[J_HEAD]) < .42f) return;
   drawPerson(b, s.sk, look, 0);
-  drawItem(s.sk, s.item, s.aim);
+  drawItem(s.sk, s.item, s.aim, &s.arm);
   if (s.mode != PM_CAR && s.mode != PM_BIKE && s.mode != PM_SWIM) fx.feet(s.sk, len(s.pos - v.eye));
-}
-
-// Cross hairs, or brackets round whoever is locked on. Drawn over the finished picture.
-void Player::sight(const View &v, float a) const {
-  if (aimW < .3f || hero.mode != PM_FOOT) return;
-  vec3 f = norm(v.at - v.eye), rt = norm(cross(f, vec3{0, 1, 0})), up = cross(rt, f), d = aimAt - v.eye;
-  float z = dot(d, f), k = ui.H * .5f / tanf(v.fov * .5f);
-  if (z < .3f) return;
-  float x = ui.W * .5f + dot(d, rt) / z * k, y = ui.H * .5f - dot(d, up) / z * k;
-  a *= smooth(.3f, .9f, aimW);
-  bool lock = lockNpc >= 0 || lockCar >= 0;
-  vec4 c = lock ? vec4{1, .30f, .22f, .95f * a} : vec4{1, 1, 1, .9f * a}, sh{0, 0, 0, .45f * a};
-  float g = lock ? clampf(k * (lockCar >= 0 ? 1.1f : .42f) / z, 11, 70) : 6 + 9 * kick, L = lock ? 9 : 8;
-  for (int i = 0; i < 4; i++) {
-    float sx = i & 1 ? 1.f : -1.f, sy = i & 2 ? 1.f : -1.f;
-    for (int p = 0; p < 2; p++) {
-      vec4 q = p ? c : sh;
-      float o = p ? 0 : 1;
-      if (lock) {
-        ui.rect(x + sx * g - (sx > 0 ? L : 0) - o, y + sy * g - 1 - o, L + 2 * o, 2 + 2 * o, q);
-        ui.rect(x + sx * g - 1 - o, y + sy * g - (sy > 0 ? L : 0) - o, 2 + 2 * o, L + 2 * o, q);
-      } else if (i & 1)
-        ui.rect(x + (sy * (g + L * .5f)) - L * .5f - o, y - 1 - o, L + 2 * o, 2 + 2 * o, q);
-      else
-        ui.rect(x - 1 - o, y + (sy * (g + L * .5f)) - L * .5f - o, 2 + 2 * o, L + 2 * o, q);
-    }
-  }
 }
 
 void Player::write(Snap &s) const {
@@ -728,8 +665,9 @@ void Player::write(Snap &s) const {
   s.heading = hero.yaw;
   s.flags = hero.mode == PM_FOOT && ground ? SNF_GROUND : 0;
   if (hero.mode == PM_RAGDOLL && rag.upT < 0) s.flags |= SNF_BAIL;
-  s.item = hero.mode == PM_FOOT && act != A_CLIMB && act != A_VAULT && act != A_FENCE ? hero.weapon | (flashT > 0 ? ITEM_FLASH : 0) : 0;
+  s.item = hero.mode == PM_FOOT && act != A_CLIMB && act != A_VAULT && act != A_FENCE ? held() | (flashT > 0 ? ITEM_FLASH : 0) : 0;
   s.aim = hero.mode == PM_FOOT && gunOut() ? aimDir * aimW : vec3{0, 0, 0};
+  s.arm = arm;
   s.boardP = hero.p;
   if (carried(s.boardP, s.boardQ)) s.flags |= SNF_BOARD;
   if (hero.mode == PM_CAR && hero.veh >= 0) s.sk = seated(cars.v[hero.veh], look);

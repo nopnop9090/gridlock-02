@@ -127,7 +127,7 @@ struct Hud {
   Lesson book[L_N] = {{"Swim to a bank or a wall, press SPACE to climb out", false, 0, -999},
                       {"Hurt? Eat a hot dog from a cart", false, 0, -999},
                       {"A spray shop takes the stars off. Look for the blue can on the map", false, 0, -999},
-                      {"Hold Q to aim, press J to fire. [1] to [4] change weapons", false, 0, -999},
+                      {"Hold Q to aim, press J to fire, [R] reloads. [1] to [8] change weapons", false, 0, -999},
                       {"Press SPACE at a wall or a fence to climb it", false, 0, -999},
                       {"Press F next to any car to take it", false, 0, -999},
                       {"Press B for the next radio station", false, 0, -999},

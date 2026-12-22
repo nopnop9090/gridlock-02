@@ -22,6 +22,7 @@
 #include "people/lines.h"
 #include "people/walk_net.h"
 #include "people/carry.h"
+#include "weapons/blast.h"
 #include "people/life.h"
 #include "police/police.h"
 
@@ -279,7 +280,7 @@ void Life::hear(float dt, bool bailed) {
         break;
       case EV_EXPLODE:
         for (int i = 0; i < NPC_N; i++)
-          if (npc[i].on) {
+          if (npc[i].on && e.who != WHO_BLAST) {
             vec3 d = npc[i].p + vec3{0, .9f, 0} - e.p;
             float l = len(d);
             if (l < 9) {
