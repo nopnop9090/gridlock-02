@@ -72,6 +72,7 @@ struct Shots {
     float t = 0, tick = 0;
   } hot[HOT];  // passers-by on fire
   int fires = 0, bolts = 0, nails = 0, waves = 0, pins = 0, gobs = 0, ids = 0;
+  float scorch = 0;  // until the fire under him bites again
   Rng r{1812};
 
   void launch(ShotKind k, vec3 p, vec3 v, float fuse, int by, float dmg = 1);

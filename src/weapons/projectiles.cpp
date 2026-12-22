@@ -513,10 +513,6 @@ void Shots::step(float dt) {
     }
     if ((f.tick -= dt) > 0) continue;
     f.tick = .25f;
-    if (hero.mode != PM_CAR && !hero.dead && len(flat(hero.p - f.p)) < f.r + .2f && fabsf(hero.p.y - f.p.y) < 1.3f) {
-      hero.hurt(.035f * k);
-      player.shake = std::max(player.shake, .10f);
-    }
     for (int i = 0; i < NPC_ALL; i++)
       if (life.npc[i].on && len(flat(life.npc[i].p - f.p)) < f.r + .2f && fabsf(life.npc[i].p.y - f.p.y) < 1.3f) burning(i, f.by, 3.5f);
     for (auto &c : cars.v)
@@ -528,6 +524,18 @@ void Shots::step(float dt) {
         }
       }
     if (r.chance(.5f)) snd.at(SX_FLAME, f.p, .16f * k, r.r(.7f, .9f));
+  }
+  // what it does to him: as much as one patch does, however many he stands in
+  if ((scorch -= dt) <= 0 && hero.mode != PM_CAR && !hero.dead) {
+    float k = 0;
+    for (const Fire &f : fire)
+      if (f.t1 > gTime && f.t0 <= gTime && len(flat(hero.p - f.p)) < f.r + .2f && fabsf(hero.p.y - f.p.y) < 1.3f)
+        k = std::max(k, smooth(0, .25f, gTime - f.t0) * smooth(0, 1.6f, f.t1 - gTime));
+    if (k > 0) {
+      scorch = .25f;
+      hero.hurt(.035f * k);
+      player.shake = std::max(player.shake, .10f);
+    }
   }
   // people on fire run, until they do not
   for (Hot &h : hot) {
