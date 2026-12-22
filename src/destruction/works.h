@@ -72,6 +72,7 @@ struct Works {
   int add(Build &b, int kind, vec3 at, float yaw, bool ground, float tilt = 0);  // at: middle, seen from the build
   void link(Build &b);
   void smash(int i, vec3 dir, float power, bool drop);
+  bool holds(const Part &q, bool now) const;
   void unsolid(Part &q);
   struct Site {
     uint32_t key;

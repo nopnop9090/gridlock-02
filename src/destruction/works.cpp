@@ -401,7 +401,7 @@ void Works::link(Build &b) {
       if (j == i || n >= 24) continue;
       const Part &o = part[j];
       const vec2 s = Solid{SOL_BOX, o.p.x, o.p.z, o.half.x, o.half.z, cosf(o.yaw), sinf(o.yaw), 0, 0, 0, 0, 0, false}.reach();
-      const float gx = fabsf(o.p.x - q.p.x) - r.x - s.x, gz = fabsf(o.p.z - q.p.z) - r.y - s.y, top = o.p.y + o.half.y, bot = q.p.y - q.half.y;
+      const float gx = fabsf(o.p.x - q.p.x) - r.x - s.x, gz = fabsf(o.p.z - q.p.z) - r.y - s.y, top = o.p.y + o.half.y, bot = q.p.y - (q.kind == PT_ROOF ? 1.47f : q.half.y);  // a roof brings its own posts
       if (gx > .05f || gz > .05f || top < bot - .07f || o.p.y - o.half.y > bot + .02f || (!o.ground && o.p.y >= q.p.y - .01f && j > i)) continue;
       near_[n++] = {fabsf(top - bot) + .1f * len(vec2{o.p.x - q.p.x, o.p.z - q.p.z}), j};
     }
@@ -740,6 +740,22 @@ void Works::ram(vec3 lo, vec3 hi, vec3 v, int by) {
   }
 }
 
+// Is there something under both sides of its middle? now: only what still stands counts.
+bool Works::holds(const Part &q, bool now) const {
+  const float slack = .12f * std::max(q.half.x, q.half.z);
+  for (int a = 0; a < 8; a++) {
+    const vec3 d = yawDir(q.yaw + a * PI / 4);
+    bool behind = false;
+    for (int k = 0; k < q.n && !behind; k++) {
+      const Part &o = part[q.on[k]];
+      if (now && !(o.live && o.build == q.build)) continue;
+      behind = dot(flat(o.p - q.p), d) < slack;
+    }
+    if (!behind) return false;
+  }
+  return true;
+}
+
 void Works::step(float dt) {
   static float puff = 0;
   puff -= dt;
@@ -783,8 +799,7 @@ void Works::step(float dt) {
       if (!q.live || q.ground || q.fall < 1e8f || !q.n) continue;
       int left = 0;
       for (int k = 0; k < q.n; k++) left += part[q.on[k]].live && part[q.on[k]].build == q.build;
-      // a long thing that lay on two or more needs one on each side of its middle; near enough: half of them
-      if (left * 2 < q.n || !left) q.fall = gTime + r.r(.03f, .22f);
+      if (!left || left * 2 < q.n || (left < q.n && !holds(q, true) && holds(q, false))) q.fall = gTime + r.r(.03f, .22f);
     }
   }
   // vehicles go through it

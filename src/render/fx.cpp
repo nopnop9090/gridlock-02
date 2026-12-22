@@ -558,6 +558,8 @@ void Fx::emitQuads(const View &v) {  // everything translucent, sorted back to f
     vec3 c = (m.a + m.b) * .5f - v.eye;
     if (age < 0 || age > last || dot(c, c) > 95 * 95 || dot(c, f) < -4) continue;
     float k = std::min(1.f, 1.6f * (1 - age / last)), d = m.disc;
+    if (m.kind == 3 && m.t < scrubbed) k *= 1 - sat((gTime - scrubbed) / 5);
+    if (k <= 0) continue;
     static const vec3 col[4] = {{.030f, .030f, .034f}, {.15f, .11f, .07f}, {.9f, .95f, 1}, {.022f, .020f, .018f}};
     const bool bits = m.kind == 4;
     if (bits && dot(c, c) > 45 * 45) continue;

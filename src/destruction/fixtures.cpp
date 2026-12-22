@@ -66,6 +66,26 @@ void Fixtures::init() {
     b.cyl({cosf(a) * R, HINGE - .16f, sinf(a) * R}, {cosf(a) * R * 1.2f, HINGE - .10f + h, sinf(a) * R * 1.2f}, .032f, .003f, 4, false);
   }
   stump.upload(m);
+  for (int k = 0; k < 3; k++)
+    for (int g = 0; g < 2; g++) {
+      const Mesh &a = g ? W.proto[PR_TREE_A + k].glass : W.proto[PR_TREE_A + k].mesh;
+      Mesh up, low;
+      for (size_t i = 0; i + 2 < a.i.size(); i += 3) {
+        const Vtx *q[3] = {&a.v[a.i[i]], &a.v[a.i[i + 1]], &a.v[a.i[i + 2]]};
+        Mesh &o = std::max(q[0]->p.y, std::max(q[1]->p.y, q[2]->p.y)) > HINGE ? up : low;
+        for (const Vtx *v : q) {
+          o.i.push_back((uint32_t)o.v.size());
+          o.v.push_back(*v);
+          if (&o == &up) o.v.back().p.y = std::max(HINGE - .06f, v->p.y);
+        }
+      }
+      if (g) {
+        if (!up.i.empty()) leaf[k].upload(up);
+      } else {
+        top[k].upload(up);
+        if (!low.i.empty()) foot[k].upload(low);
+      }
+    }
 }
 
 int Fixtures::entry(int i) {
@@ -373,8 +393,11 @@ void Fixtures::draw(const Snap &s, const View &v) {
     const mat4 stand = mAt(q.p, q.yaw);
     if (isTree(q.kind)) {
       const float a = leaning(t), low = .30f * smooth(.3f, 1.4f, a);
-      R.inst(&W.propMesh[q.kind], mTrans({0, -low, 0}) * turned(q.p + vec3{0, HINGE, 0}, ax, a) * stand);
-      if (W.propGlass[q.kind].n) R.inst(&W.propGlass[q.kind], mTrans({0, -low, 0}) * turned(q.p + vec3{0, HINGE, 0}, ax, a) * stand);
+      const int j = q.kind - PR_TREE_A;
+      const mat4 X = mTrans({0, -low, 0}) * turned(q.p + vec3{0, HINGE, 0}, ax, a) * stand;
+      R.inst(&top[j], X);
+      if (leaf[j].n) R.inst(&leaf[j], X);
+      if (foot[j].n) R.inst(&foot[j], stand);
       R.inst(&stump, mAt(q.p, q.lean));
       continue;
     }

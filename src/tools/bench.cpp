@@ -143,7 +143,7 @@ void Bench::learn() {
     gEnv.hour = fmodf((float)a.num(0) + 48, 24.f);
     return "";
   });
-  on("eye", [this](const Args &a) -> Str {  // eye x y z  atx aty atz: a camera on a tripod; eye alone takes it away
+  on("tripod", [this](const Args &a) -> Str {  // tripod x y z  atx aty atz: a camera that stands; tripod alone takes it away
     tripod = a.size() > 0;
     if (tripod) tripodEye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)}, tripodAt = {(float)a.num(3), (float)a.num(4), (float)a.num(5)};
     return "";

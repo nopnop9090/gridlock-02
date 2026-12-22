@@ -27,7 +27,7 @@ struct Fixtures {
   };
   std::vector<Loss> loss;
   std::vector<Skin::Tri> look[64];  // surfaces of the prototypes, made when first asked for
-  GpuMesh stump;
+  GpuMesh stump, top[3], foot[3], leaf[3];  // stump: splinters; top, foot: what falls of a tree and what stays in the ground
   Rng r{8080};
   bool busy = false;
 

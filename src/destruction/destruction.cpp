@@ -89,7 +89,7 @@ void Destruction::init() {
     const float f = (float)a.num(6, 1);
     if (a.bad) return "";
     int sol = -1;
-    const float t = W.sight(o, d, 200, true), u = W.ray(o, d, t, true, &sol);
+    const float t = W.sight(o, d, 200, true), u = W.ray(o, d, t + .02f, true, &sol);
     SkinHit h;
     const bool s = wreckage.surface(o, d, std::min(u + 1.f, 200.f), h);
     if (t < 199 || s) wreckage.hit(o + d * std::min(t, u), d, f, sol, 0);
@@ -110,6 +110,20 @@ void Destruction::init() {
   tools::command("mend", [](const Args &) -> std::string {
     wreckage.mend();
     return "";
+  });
+  tools::command("find", [](const Args &a) -> std::string {  // find kind [n]: where the nearest standing props of that PropKind are
+    const int k = (int)a.num(0), n = (int)a.num(1, 1);
+    std::vector<std::pair<float, int>> l;
+    for (auto &t : W.tile)
+      if (t->state == Tile::LIVE)
+        for (int i = t->prop0; i < t->prop0 + t->nprop; i++)
+          if (W.props[i].kind == k && !W.props[i].broken) l.push_back({len(W.props[i].p - hero.p), i});
+    std::sort(l.begin(), l.end());
+    for (int i = 0; i < std::min(n, (int)l.size()); i++) {
+      const Prop &q = W.props[l[i].second];
+      printf("prop %d: %.2f %.2f %.2f yaw %.0f\n", k, q.p.x, q.p.y, q.p.z, q.yaw * 180 / PI);
+    }
+    return a.bad ? "a value is missing" : "";
   });
   num("holes", [] { return (float)damageField.count; });
   num("parts", [] { return (float)works.alive; });
@@ -369,6 +383,7 @@ void Destruction::draw(MB &, const Snap &s, const View &v) {
 }
 
 void Destruction::mend() {
+  fx.scrub();
   damageField.mendAll(.5f);
   drips.clear();
   hazes.clear();
