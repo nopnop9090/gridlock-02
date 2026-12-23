@@ -1,0 +1,46 @@
+# Pictures of many places, to compare before and after a change that should not be seen: gridlock --script tests/scripts/golden.txt --out out/golden --mute
+wait 200
+shot title
+play
+wait 5
+shot start_day
+hour 12
+warp -78 40 0
+wait 10
+shot weapons
+warp 462 190 -100
+wait 10
+shot times_square_day
+hour 21.5
+wait 10
+shot times_square_night
+rain 1
+wait 60
+shot times_square_rain
+rain 0
+hour 18.8
+warp 616 330 -90
+car cab
+wait 10
+shot midtown_dusk
+hour 14
+warp 520 -1050 0
+wait 10
+shot central_park
+hour 17.5
+warp -560 46 0
+wait 10
+shot carrier
+warp -300 -760 180
+wait 10
+shot bridge
+hour 9
+warp -1240 -340 -60
+wait 10
+shot marina
+hour 1
+warp -1500 170 45
+wait 10
+shot heights_night
+state
+quit

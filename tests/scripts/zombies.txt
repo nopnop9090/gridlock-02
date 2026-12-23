@@ -1,0 +1,112 @@
+# The dead, all of them: looks, arrivals, blows, wounds, fire, blasts, cars, ash. gridlock --script tests/scripts/zombies.txt --out out/zombies --mute
+play
+hour 13
+wait 40
+camera -31.6 1.5 -1 -27.5 .95 -1 1.0
+zombies parade 0 8 5.5 1.1
+wait 5
+shot looks_1
+zombies clear
+zombies parade 8 8 5.5 1.1
+wait 5
+shot looks_2
+zombies clear
+zombies parade 16 8 6.5 1.3
+wait 5
+shot looks_3
+zombies clear
+key G tap
+wait 30
+camera -29 1.7 -5.8 -29.5 .9 -1 .95
+zombies rise shambler 4 0
+zombies rise runner 6 1
+wait 60
+shot rise
+zombies clear
+zombies alone
+zombies shambler 4 5
+wait 20
+zombies aim 4
+zombies hit legl .9
+zombies hit arml .9 2
+zombies hit head .2 3
+wait 60
+shot wounded
+zombies hit head 2 4
+wait 60
+shot dead
+state
+zombies clear
+set health 1
+zombies bloater 2 5
+zombies riot 2 6
+wait 10
+zombies hit chest 9
+wait 12
+shot burst
+zombies burn
+wait 60
+shot burning
+zombies blast 5 7 1.5
+wait 15
+shot blast
+wait 200
+state
+# hunger: people of the block, who get up again
+camera off
+zombies clear
+set health 1
+zombies mix 40 14
+wait 150
+set health 1
+wait 150
+set health 1
+wait 150
+set health 1
+state
+shot horde
+zombies come mix 12
+wait 60
+set health 1
+# a car that does not get away
+zombies clear
+warp -20 0 0
+set health 1
+car cab
+zombies alone
+zombies mix 14 9
+wait 260
+set health 1
+shot car
+wait 120
+state
+# and one that does
+zombies clear
+set health 1
+warp 84 -2 0
+car cab
+zombies alone
+zombies shambler 12 22
+key W down
+wait 170
+key W up
+shot run_over
+state
+hour 23.5
+set health 1
+zombies hunt .8
+zombies herald 1 9
+wait 240
+set health 1
+zombies gore 0
+zombies hit chest 3 6
+wait 20
+shot night
+zombies gore 2
+zombies hunt -1
+zombies crumble
+wait 60
+shot ash
+wait 300
+state
+quit

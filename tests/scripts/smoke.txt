@@ -1,0 +1,34 @@
+# A quick walk through everything that is on the screen: gridlock --script tests/scripts/smoke.txt --out out/smoke --mute
+wait 200
+run 5
+shot title
+play
+state
+run 20
+shot start
+hour 22.5
+rain 1
+wait 30
+shot night_rain
+rain 0
+hour 15
+warp -20 0 90
+wait 30
+car cab
+shot car
+key W down
+run 40
+wait 60
+key W up
+shot driving
+state
+key M tap
+wait 30
+shot map
+key ESC tap
+wait 5
+key ESC tap
+wait 20
+shot pause
+state
+quit

@@ -1,0 +1,137 @@
+# One zombie time from the key to the morning, one that is lost, and the saves: gridlock --script tests/scripts/night.txt --out out/night --mute
+wait 60
+play
+nojob
+set pace 25            # the figures on the screen keep up with the waits
+wait 10
+set cash 6000
+
+# ---- the clinic ----
+warp 485 219.4 -90
+infect .4
+set health .5
+wait 60
+run 4
+shot 01_clinic_front
+key E
+wait 5
+run 4
+shot 02_clinic
+key DOWN
+key RETURN
+key UP
+key RETURN
+key DOWN
+key DOWN
+key RETURN
+expect infection 0.00
+expect health > .99
+expect medkits 1
+expect money < 5900
+key ESC
+wait 5
+
+# ---- the depot ----
+rank 4
+warp 253.7 880 180
+wait 30
+key E
+wait 5
+key 4
+key RIGHT
+key RIGHT
+key RETURN
+run 4
+shot 03_depot
+key ESC
+key ESC
+key ESC
+wait 5
+expect arms ["fists","shotgun"]
+
+# ---- held for a moment only, then long enough ----
+warp 462 190 -100
+key Y down
+wait 40
+key Y up
+wait 5
+expect phase day
+key Y down
+wait 90
+key Y up
+wait 5
+expect phase dusk
+run 4
+shot 04_dusk
+wait 850
+expect phase hunt
+expect cars > 0
+run 4
+shot 05_hunt
+night kill 24
+expect kills 24
+run 4
+shot 06_streak
+night left 70
+wait 60
+expect phase frenzy
+night dread .9
+run 4
+shot 07_frenzy
+night left 1
+wait 70
+expect phase dawn
+expect nights 1
+wait 300
+run 4
+shot 08_morning
+wait 500
+expect phase day
+expect hour > 6.5
+expect hour < 8
+
+# ---- one that is lost ----
+medkits 3
+night begin
+wait 900
+night kill 5
+hurt 5
+wait 30
+expect dead true
+wait 330
+expect dead false
+expect phase day
+expect nights 1
+expect medkits 1
+expect health < .51
+expect rank > 3
+run 4
+shot 09_lost
+
+# ---- the timer, which waits for the police ----
+night next 1
+set heat 2
+wait 90
+expect phase day
+set heat 0
+wait 30
+expect phase dusk
+
+# ---- saved in the dark, taken up in the morning ----
+infect .25
+save night
+rank 0
+infect 0
+load night
+expect phase day
+expect infection 0.25
+expect rank > 3
+expect nights 1
+load tests/scripts/before_arsenal.sav
+expect rank 0
+expect nights 0
+expect infection 0.00
+expect phase day
+wait 60
+state
+quit

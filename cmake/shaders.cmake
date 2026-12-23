@@ -1,0 +1,33 @@
+# name of the string in the code, and the file it comes from
+set(GRIDLOCK_SHADERS
+  GLSL_COMMON:common.glsl
+  VS_SCENE:scene.vert.glsl
+  LEAF_GLSL:leaf.glsl
+  FS_SCENE_1:scene_1.frag.glsl
+  FS_SCENE_2:scene_2.frag.glsl
+  FS_DAMAGE:damage.glsl
+  FS_DEPTH:depth.frag.glsl
+  VS_FULL:full.vert.glsl
+  FS_SKY:sky.frag.glsl
+  VS_PART:part.vert.glsl
+  FS_PART:part.frag.glsl
+  VS_RAIN:rain.vert.glsl
+  FS_RAIN:rain.frag.glsl
+  FS_LINZ:linz.frag.glsl
+  FS_SSR:ssr.frag.glsl
+  FS_SSRMIX:ssrmix.frag.glsl
+  FS_AIR:air.frag.glsl
+  FS_COPY:copy.frag.glsl
+  FS_METER:meter.frag.glsl
+  FS_AO:ao.frag.glsl
+  FS_BLUR:blur.frag.glsl
+  FS_DOWN:down.frag.glsl
+  FS_UP:up.frag.glsl
+  FS_POST:post.frag.glsl
+  VS_UI:ui.vert.glsl
+  FS_UI:ui.frag.glsl
+  VS_INK:ink.vert.glsl
+  FS_INK:ink.frag.glsl
+  VS_PLAN:plan.vert.glsl
+  FS_PLAN:plan.frag.glsl
+)
