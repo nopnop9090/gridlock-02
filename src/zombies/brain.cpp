@@ -223,6 +223,13 @@ void Horde::fallOrStand(Zom &a, float dt) {
   (void)fell;
 }
 
+// Ten pairs of hands are worse than one, but not ten times worse: what has just been taken softens what comes next, and leaves him a moment to get away.
+void Horde::wound(float d) {
+  d /= 1 + 5 * sore;
+  sore += d;
+  hero.hurt(d);
+}
+
 void Horde::strike(Zom &a) {  // the moment the blow lands
   float gap;
   vec3 hull;
@@ -255,20 +262,20 @@ void Horde::strike(Zom &a) {  // the moment the blow lands
       player.shake = std::max(player.shake, a.kind == ZK_BRUTE ? .5f : .07f);
       const uint32_t panes = 1u << VP_GLASS_L | 1u << VP_GLASS_RT | 1u << VP_GLASS_F;
       if (c.broken & panes && len(c.v) < 4 && r.chance(.5f)) {  // through the window
-        hero.hurt(s.dmg * .45f);
+        wound(s.dmg * .45f);
         progress.bitten(s.bite * .3f);
       }
       return;
     }
     if (hero.dead || hero.mode == PM_ENTER) return;
     if (hero.mode == PM_BIKE || hero.mode == PM_BOARD) {  // off with him
-      hero.hurt(s.dmg * .6f);
+      wound(s.dmg * .6f);
       if (len(hero.v) < 9 || a.kind == ZK_BRUTE) player.thrown(hero.v * .4f + f * 2.4f + vec3{0, 1.6f, 0}, {0, 1, 0});
       cry(SX_Z_FLESH, hand, .7f);
       return;
     }
     const bool bite = a.blow == 3;
-    hero.hurt(s.dmg * worn * (bite ? 1.15f : .8f) * (hero.mode == PM_RAGDOLL ? .6f : 1));
+    wound(s.dmg * worn * (bite ? 1.15f : .8f) * (hero.mode == PM_RAGDOLL ? .6f : 1));
     if (bite) progress.bitten(s.bite);
     cry(bite ? SX_Z_BITE : SX_Z_FLESH, hand, .8f, r.r(.9f, 1.1f));
     bleed(hero.p + vec3{0, 1.2f, 0}, -f, .5f);
@@ -547,7 +554,7 @@ void Horde::think(Zom &a, int i, float dt) {
     move(a, to, gap > .62f ? 3.2f : 0, dt);
     if (a.cool < 0) {
       a.cool = 1.25f / rage;
-      hero.hurt(s.dmg * .55f);
+      wound(s.dmg * .55f);
       progress.bitten(s.bite * .6f);
       cry(SX_Z_BITE, chest(a), .8f, r.r(.9f, 1.1f));
       player.shake = std::max(player.shake, .22f);
@@ -809,7 +816,7 @@ void Horde::pry(float dt) {  // at the doors of a car that does not get away: so
   noiseAt(SX_DOOR, c.p, 1, .8f);
   noiseAt(SX_GLASS, c.p, .6f);
   cry(SX_Z_GROWL, from, 1);
-  hero.hurt(.06f);
+  wound(.06f);
   player.thrown(f * 3.6f + vec3{0, 1.4f, 0}, {f.z, 0, -f.x});
   player.shake = std::max(player.shake, .5f);
 }

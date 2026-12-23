@@ -46,7 +46,7 @@ void Player::marked(bool head, bool ended) {
 float Player::slow() const {
   switch (hero.weapon) {
     case WP_MINIGUN:
-      return spinV > .2f ? .55f : .74f;
+      return spinV > .2f ? .68f : .80f;
     case WP_ROCKET:
       return .80f;
     case WP_FLAMER:

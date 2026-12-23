@@ -255,7 +255,7 @@ struct Bot {
     const bool fire = !busy && !away && !in.down[K_THROW] && foe >= 0 && on && (isMelee(w) ? d < WEAPON[w].reach + .55f : d < std::min(w == WP_HUNTING ? 45.f : 27.f, WEAPON[w].range * .8f) && !(d < 6 && (w == WP_ROCKET || w == WP_LAUNCHER)));
     press(K_AIM, gun && foe >= 0 && !away && !flee && !busy);
     if (WEAPON[w].automatic)
-      press(K_FIRE, fire);
+      press(K_FIRE, fire || (w == WP_MINIGUN && foe >= 0 && !busy && near_ < 24 && !away));  // that one is not let go of
     else if (fire && !in.down[K_FIRE] && player.fireT < .02f && r.chance(.45f))
       press(K_FIRE, true);
     else

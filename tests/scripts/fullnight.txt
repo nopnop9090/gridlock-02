@@ -1,0 +1,127 @@
+# Whole nights, played by the bot, and everything that may come between: gridlock --script tests/scripts/fullnight.txt --out out/fullnight --mute
+wait 60
+play
+nojob
+wait 10
+
+# ---- they come everywhere: hospital, park, bridge, cliff, a roof, a yard with walls all round, the middle of the river ----
+night heat .4
+place -77 1 -888
+night begin
+night phase 2
+bot still 12
+expect zombies > 9
+place 497 3 -1169
+zombies clear
+bot still 12
+expect zombies > 9
+place -600 50 -762
+zombies clear
+bot still 12
+expect zombies > 9
+place -1370 30 364
+zombies clear
+bot still 12
+expect zombies > 9
+place 1002 90 103
+zombies clear
+bot still 12
+expect zombies > 9
+place 1030 2 263
+zombies clear
+bot still 25
+expect zombies > 9
+place -600 -3 -1033
+zombies clear
+bot still 12
+expect zombies > 9
+night heat -1
+night end
+wait 800
+expect phase day
+expect zombies 0
+
+# ---- who only stands there does not see the morning ----
+warp 100 -2 0
+set health 1
+infect 0
+wait 40
+night begin
+wait 850
+bot survive 200 still
+expect botLived false
+expect botSeconds < 150
+wait 600
+expect phase day
+expect zombies 0
+expect dead false
+
+# ---- the first night of somebody with a pistol and a bat ----
+night nights 0
+warp 100 -2 0
+set health 1
+infect 0
+medkits 1
+give bat
+give pistol
+ammo
+wait 40
+night begin
+bot survive 320
+expect kills > 12
+expect botSeconds > 80
+expect botRounds > 60
+wait 900
+expect phase day
+expect zombies 0
+
+# ---- a hard one, well armed, with the tape and a pause in the middle of it ----
+warp 462 190 80
+wait 40
+night nights 6
+rank 8
+give shotgun
+give smg
+give rifle
+give grenade
+give flamer
+ammo
+medkits 3
+set health 1
+set armor 1
+infect 0
+night begin
+night phase 2
+bot survive 60
+expect phase hunt
+key Z
+wait 30
+expect game replay
+wait 60
+key SPACE
+wait 5
+expect game play
+expect phase hunt
+key P
+wait 60
+expect game pause
+key ESC
+wait 5
+expect game play
+shot fight
+ammo
+set health 1
+night phase 3
+bot survive 40
+expect phase frenzy
+expect kills > 25
+shot frenzy
+night end
+wait 100
+shot dawn
+wait 800
+expect phase day
+expect zombies 0
+expect works {}
+state
+quit

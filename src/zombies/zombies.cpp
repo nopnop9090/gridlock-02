@@ -221,6 +221,7 @@ void Zombies::step(float dt) {
   Watch w(horde.ms[0], &horde.ms[2]);
   Horde &h = horde;
   h.tick++;
+  h.sore = std::max(0.f, h.sore * (1 - 1.1f * dt) - .01f * dt);
   h.blows = std::max(0.f, h.blows - dt * 40);
   h.hear();
   h.told.erase(std::remove_if(h.told.begin(), h.told.end(), [](const vec4 &q) { return gTime - q.w > .25f || gTime < q.w; }), h.told.end());

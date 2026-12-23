@@ -113,7 +113,7 @@ struct Horde {
   long tick = 0;
   int ids = 0, alive = 0, holders = 0;
   bool hand = false;       // a script put them there: they stay although it is day
-  float debt = 0, wait = 0, holdT = 0, held = 0, pull = 0, alone_ = 0, spoke = 0, sayT = 6, murmur = 0;
+  float debt = 0, wait = 0, holdT = 0, held = 0, pull = 0, alone_ = 0, sore = 0, spoke = 0, sayT = 6, murmur = 0;
   int mash = 0, said = -1;
   struct Turned {
     int npc, id;
@@ -142,6 +142,7 @@ struct Horde {
   bool obstacle(Zom &a, vec3 d);
   void state(Zom &a, ZomState s, float span = 1);
   void strike(Zom &a);
+  void wound(float d);  // the player, by their hands and teeth
   vec3 preyAt(const Zom &a, float &gap, vec3 &hull) const;
   void apart(float dt);
   void traffic(float dt);
