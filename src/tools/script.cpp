@@ -117,6 +117,17 @@ bool perform(const std::string &file) {
     fflush(stdout);
     return "";
   };
+  b.cmd["expect"] = [&b](const Args &a) -> std::string {  // expect <field of state> [<|>] <value>: ends the run when it is not so
+    const std::string name = a.str(0), how = a.size() > 2 ? a.str(1) : "=", want = a.str(a.size() > 2 ? 2 : 1);
+    for (auto &f : b.field) {
+      if (f.first != name) continue;
+      std::string is = f.second();
+      if (is.size() > 1 && is[0] == '"') is = is.substr(1, is.size() - 2);
+      const bool ok = how == "<" ? atof(is.c_str()) < atof(want.c_str()) : how == ">" ? atof(is.c_str()) > atof(want.c_str()) : is == want;
+      return ok ? "" : name + " is " + is;
+    }
+    return "no such field";
+  };
   int n = 0;
   for (size_t i = 0; i < text.size();) {
     size_t e = text.find('\n', i);

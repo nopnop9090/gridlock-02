@@ -164,6 +164,47 @@ void Bench::learn() {
     const float yaw = hero.yaw + PI;
     return (a.size() > 2 ? police.thug(p, yaw, (int)a.num(2), randomLook(life.r), true, 1) : life.settle(p, yaw, Life::M_STAND, 0)) < 0 ? "no room for one more" : "";
   });
+  on("wheel", [this](const Args &a) -> Str {  // wheel <notches>: up (as to the previous weapon) when positive
+    const int n = (int)a.num(0);
+    for (int i = 0; i < std::abs(n); i++) {
+      game.in.hit[n > 0 ? K_PREV : K_NEXT] = true;
+      steps(2, false);
+    }
+    return "";
+  });
+  on("alone", [](const Args &a) -> Str {  // alone [metres]: takes away everybody and every car round him, to try things without bystanders
+    const float R = (float)a.num(0, 45);
+    for (int i = 0; i < NPC_ALL; i++)
+      if (life.npc[i].on && len(flat(life.npc[i].p - hero.p)) < R) i < NPC_N ? life.drop(i) : police.drop(i - NPC_N);
+    for (int i = 0; i < VEH_MAX; i++)
+      if (cars.v[i].on && i != hero.veh && len(flat(cars.v[i].p - hero.p)) < R) cars.remove(i);
+    return "";
+  });
+  on("near", [](const Args &a) -> Str {  // near [metres]: one line about who and what is round him. ahead and right are from where he faces
+    const float R = (float)a.num(0, 25);
+    const vec3 f = yawDir(hero.yaw), rt = norm(cross(f, vec3{0, 1, 0}));
+    auto where = [&](vec3 p) { return fmt("\"ahead\":%.1f,\"right\":%.1f", dot(p - hero.p, f), dot(p - hero.p, rt)); };
+    Str o = fmt("{\"hero\":%.3f,\"people\":[", hero.hp), c;
+    for (int i = 0; i < NPC_ALL; i++) {
+      if (!life.npc[i].on || len(flat(life.npc[i].p - hero.p)) > R) continue;
+      const bool law = i >= NPC_N;
+      o += fmt("%s{\"i\":%d,%s,\"hp\":%.3f,\"down\":%s}", o.back() == '[' ? "" : ",", i, where(life.npc[i].p).c_str(), law ? police.a[i - NPC_N].hp : life.npc[i].hp,
+               (law ? police.a[i - NPC_N].rag : life.npc[i].rag) >= 0 ? "true" : "false");
+    }
+    for (int i = 0; i < VEH_MAX; i++)
+      if (cars.v[i].on && len(flat(cars.v[i].p - hero.p)) <= R)
+        c += fmt("%s{\"i\":%d,%s,\"health\":%.3f,\"wrecked\":%s}", c.empty() ? "" : ",", i, where(cars.v[i].p).c_str(), cars.v[i].health, cars.v[i].wrecked ? "true" : "false");
+    printf("%s],\"cars\":[%s]}\n", o.c_str(), c.c_str());
+    fflush(stdout);
+    return "";
+  });
+  on("nojob", [](const Args &) -> Str {  // drops the job the story starts with, so that the police may care and nothing interferes
+    missions.clean();
+    missions.cur = -1;
+    missions.story = false;
+    missions.restT = 1e9f;
+    return "";
+  });
   on("car", [this](const Args &a) -> Str {  // car <number or part of the name>: puts him at the wheel of a new one where he stands
     const Str n = a.str(0);
     int k = -1;
@@ -179,6 +220,20 @@ void Bench::learn() {
     if (i < 0) return "no room for another vehicle";
     player.enter(i);
     steps(60, false);
+    return "";
+  });
+  on("save", [this](const Args &a) -> Str {  // save <name>: the game as it stands, into name.sav in --out
+    const Str n = a.str(0);
+    return a.bad || sys::write(opt.out, n + ".sav", Saves::text(saves.take())) ? "" : "it cannot be written";
+  });
+  on("load", [this](const Args &a) -> Str {  // load <name | file with a slash in it>: takes up a saved game
+    Str n = a.str(0), text;
+    if (a.bad) return "";
+    if (n.find('/') == Str::npos) n = opt.out + "/" + n + ".sav";
+    SaveData d;
+    if (sys::read(n, text, 1 << 20) != sys::READ || !Saves::parse(text, d)) return "it cannot be read";
+    saves.apply(d);
+    steps(30, false);
     return "";
   });
   on("shot", [this](const Args &a) -> Str {
@@ -229,6 +284,9 @@ void Bench::learn() {
   num("wanted", [] { return hero.stars(); });
   num("weapon", [] { return hero.weapon; });
   num("ammo", [] { return arsenal.rounds(hero.weapon); });
+  num("reserve", [] { return hero.ammo[hero.weapon]; });
+  tools::report("name", [] { return tools::quote(WEAPON[hero.weapon].id); });
+  num("reloading", [] { return player.reloadT < 0 ? -1 : player.reloadT / player.reloadD; });
   tools::report("veh", [] { return hero.veh < 0 ? std::string("null") : tools::quote(VEH[cars.v[hero.veh].kind].name); });
   num("hour", [] { return gEnv.hour; });
   num("rain", [] { return gEnv.rain; });

@@ -1,0 +1,364 @@
+# Every weapon is taken, aimed, fired and reloaded, and the counting is checked: gridlock --script tests/scripts/arsenal.txt --out out/arsenal --mute
+# Run from the top of the source. The run stops at the first "expect" that does not hold. Money, rank and shops are not tried here.
+wait 60
+play
+wait 300               # the story's first job begins a few seconds in
+nojob
+hour 12
+warp -20 0 90
+wait 10
+alone 60
+
+# ---- the keys 1 to 8, each again for the next of its class, and the wheel ----
+give all
+expect name fists
+key 1
+wait 30
+expect name bat
+key 1
+wait 30
+expect name axe
+key 1
+wait 30
+expect name machete
+key 1
+wait 30
+expect name chainsaw
+key 1
+wait 30
+expect name fists
+key 2
+wait 30
+expect name pistol
+key 2
+wait 30
+expect name magnum
+key 3
+wait 30
+expect name smg
+key 4
+wait 30
+expect name shotgun
+key 4
+wait 30
+expect name autoshot
+key 5
+wait 30
+expect name rifle
+key 5
+wait 30
+expect name hunting
+key 6
+wait 30
+expect name minigun
+key 7
+wait 30
+expect name molotov
+key 7
+wait 30
+expect name grenade
+key 7
+wait 30
+expect name launcher
+key 7
+wait 30
+expect name rocket
+key 8
+wait 30
+expect name nailgun
+key 8
+wait 30
+expect name flamer
+key 8
+wait 30
+expect name arc
+wheel 1
+wait 30
+expect name flamer
+wheel 2
+wait 30
+expect name rocket
+wheel -2
+wait 30
+expect name flamer
+key T
+wait 30
+expect name nailgun
+
+# ---- one press, one shot; R reloads only what is missing ----
+give pistol            # given twice now: a second box in the pockets
+expect mag 12
+expect reserve 48
+key RMB down
+wait 30
+key LMB tap
+wait 30
+expect mag 11
+key LMB down
+wait 60
+expect mag 10
+key LMB up
+key R tap
+wait 5
+expect reloading > 0
+wait 120
+expect reloading -1
+expect mag 12
+expect reserve 46
+key R tap
+wait 5
+expect reloading -1
+
+give magnum
+expect mag 6
+key LMB tap
+wait 40
+key LMB tap
+wait 40
+expect mag 4
+expect reserve 24
+key R tap
+wait 170
+expect mag 6
+expect reserve 22
+
+# ---- held down: they keep firing ----
+give smg
+expect mag 32
+key LMB down
+wait 60
+key LMB up
+expect mag < 23
+expect mag > 16
+key R tap
+wait 140
+expect mag 32
+
+give rifle
+key LMB down
+wait 60
+key LMB up
+expect mag < 21
+expect mag > 16
+key R tap
+wait 140
+expect mag 30
+
+give autoshot
+key LMB down
+wait 60
+key LMB up
+expect mag < 9
+expect mag > 6
+key R tap
+wait 180
+expect mag 12
+
+# the minigun wants to run first
+give minigun
+expect mag 250
+key LMB down
+wait 30
+expect mag 250
+wait 90
+key LMB up
+expect mag < 230
+expect mag > 200
+wait 40
+
+give nailgun
+key LMB down
+wait 60
+key LMB up
+expect mag < 19
+expect mag > 15
+key R tap
+wait 130
+expect mag 24
+
+# ---- shell by shell, and a shot ends the loading ----
+give shotgun
+expect mag 7
+key LMB tap
+wait 60
+key LMB tap
+wait 60
+key LMB tap
+wait 60
+expect mag 4
+expect reserve 28
+key R tap
+wait 34
+expect mag 5
+expect reserve 27
+key LMB tap
+wait 60                # the pump has to be worked before he can push another in
+expect reloading -1
+expect mag 4
+key R tap
+wait 180
+expect reloading -1
+expect mag 7
+expect reserve 24
+
+give hunting
+expect mag 5
+key LMB tap
+wait 100
+key LMB tap
+wait 100
+expect mag 3
+key R tap
+wait 130
+expect mag 5
+expect reserve 18
+
+# ---- what goes by the second: fuel and charge ----
+give flamer
+expect mag 100
+key LMB down
+wait 120
+key LMB up
+expect mag < 87
+expect mag > 76
+key R tap
+wait 240
+expect mag 100
+
+give arc
+expect mag 40
+key LMB down
+wait 120
+key LMB up
+expect mag < 31
+expect mag > 24
+key R tap
+wait 200
+expect mag 40
+
+give chainsaw
+expect mag 60
+key LMB down
+wait 200
+key LMB up
+expect mag < 58
+expect mag > 52
+key R tap
+wait 160
+expect mag 60
+
+# ---- blows use nothing up ----
+give fists
+key LMB tap
+wait 40
+give bat
+key LMB tap
+wait 50
+give axe
+key LMB tap
+wait 60
+give machete
+key LMB tap
+wait 40
+expect mag 0
+expect reserve 0
+expect health 1
+
+# ---- emptied, it loads itself; with nothing left it clicks ----
+key RMB up
+set armor 0
+give rocket
+ammo
+expect mag 1
+key RMB down
+wait 30
+key LMB tap
+wait 10
+expect mag 0
+wait 220
+expect mag 1
+expect reserve 8
+give launcher
+expect mag 6
+key LMB tap
+wait 50
+expect mag 5
+key R tap
+wait 260
+expect mag 6
+wait 120
+expect health 1
+
+# ---- thrown: from the hand, and quickly with the comma key from anything else ----
+key 7
+wait 30
+give grenade
+ammo
+expect name grenade
+expect grenades 8
+key LMB down
+wait 30
+key LMB up
+wait 60
+expect grenades 7
+give molotov
+ammo
+expect molotovs 8
+key LMB down
+wait 30
+key LMB up
+wait 60
+expect molotovs 7
+give pistol
+key COMMA down
+wait 30
+key COMMA up
+wait 60
+expect molotovs 6      # the one he last threw by hand
+expect grenades 8
+expect name pistol
+key RMB up
+wait 400
+
+# ---- what a workshop does: bigger, and kept ----
+upgrade pistol mag
+ammo
+expect name pistol
+expect mag > 12
+
+# ---- kept and taken up again; a game from before the arsenal still loads (run from the top of the source) ----
+give magnum
+ammo
+save arsenal
+key RMB down
+wait 30
+key LMB tap
+wait 40
+key RMB up
+expect mag 5
+give all
+load arsenal
+expect name magnum
+expect mag 6
+expect reserve 60
+load tests/scripts/before_arsenal.sav
+expect arms ["fists","pistol","smg"]
+expect name pistol
+expect mag 12          # a full magazine out of what was in the pockets
+expect reserve 25
+
+# ---- others still shoot back ----
+nojob
+wait 30
+warp -20 0 90
+give fists
+alone 40
+set heat 0
+set armor 0
+set health 1
+folk 10 0 2            # thugs with pistols and a shotgun
+folk 12 3 2
+folk 12 -3 8
+wait 200
+expect health < 1
+quit

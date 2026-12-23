@@ -178,6 +178,8 @@ void Arsenal::init() {
     return "";
   });
   tools::report("mag", [] { return std::to_string(hero.mag[hero.weapon]); });
+  tools::report("grenades", [] { return std::to_string(hero.ammo[WP_GRENADE]); });
+  tools::report("molotovs", [] { return std::to_string(hero.ammo[WP_MOLOTOV]); });
   tools::report("arms", [] {
     std::string o = "[";
     for (int i = 0; i < WP_N; i++)
