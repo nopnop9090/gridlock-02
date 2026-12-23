@@ -115,6 +115,27 @@ enum Sfx {
   SX_CASING,
   SX_CHOP,
   SX_HITMARK,
+  // the dead (audio/zombie_voices.cpp)
+  SX_Z_GROAN,
+  SX_Z_GROWL,
+  SX_Z_SCREECH,
+  SX_Z_SCREAM,
+  SX_Z_GURGLE,
+  SX_Z_ROAR,
+  SX_Z_HOWL,
+  SX_Z_MURMUR,
+  SX_Z_HERALD,
+  SX_Z_DIE,
+  SX_Z_BITE,
+  SX_Z_FLESH,
+  SX_Z_RIP,
+  SX_Z_BONE,
+  SX_Z_POP,
+  SX_Z_ARMOR,
+  SX_Z_HAMMER,
+  SX_Z_SHUFFLE,
+  SX_Z_LID,
+  SX_Z_EARTH,
   SX_N
 };
 

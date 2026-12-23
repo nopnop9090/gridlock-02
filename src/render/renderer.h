@@ -58,6 +58,16 @@ struct Renderer {
   std::vector<vec4> defs;
   int defN = 0;
   int defRow(vec3 half, float cy, const vec3 *d);
+  // The same texture holds bones for crowds: BMAX more rows, each with 27 matrices of three texels (rows of a 3 x 4 matrix) and four texels of looks (see
+  // zombies/body.h). boneRow() hands out a row to fill, or null when the frame is full; pass SKINNED + row as def. The instance matrix then only moves and
+  // scales the whole. Vertices name their bone in the fourth byte of the colour and lean towards its parent by their material parameter.
+  inline static const int BMAX = 260, SKINNED = 1000;
+  int boneN = 0;
+  vec4 *boneRow(int &row) {
+    if (boneN >= BMAX) return nullptr;
+    row = boneN++;
+    return &defs[(DMAX + row) * (LN + 1)];
+  }
   // Queue a light for this frame. col: linear light on a surface close to it (1 is a pool under a street lamp, daylight is about 3; it falls to a third a
   // quarter of the way out). r: reach in metres. d, cone: spot direction and cosine of its half angle; leave out for a point light.
   void light(vec3 p, vec3 col, float r, vec3 d = {0, 0, 0}, float cone = 0) { lights.push_back({p, col, r, d, cone}); }

@@ -7,6 +7,7 @@
 #include "audio/synth.h"
 #include "audio/foley.h"
 #include "audio/mouth.h"
+#include "audio/zombie_voices.h"
 
 struct Noises : Foley {
   enum { VOX = 10 };  // shouts per kind of voice: low ones first, then high ones
@@ -34,6 +35,7 @@ struct Noises : Foley {
   void jingle(std::vector<Wave> &out, bool won);
   static float noteHz(int m) { return 440 * powf(2, (m - 69) / 12.f); }
   std::vector<Wave> get(int kind) {
+    if (kind >= SX_Z_GROAN && kind <= SX_Z_EARTH) return zombieVoice(kind);
     std::vector<Wave> o = kind >= SX_MAGNUM ? arms(kind) : breakage(kind);
     if (o.empty()) o = city(kind);
     return o.empty() ? make(kind) : o;

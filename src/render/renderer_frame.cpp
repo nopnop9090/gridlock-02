@@ -303,7 +303,8 @@ void Renderer::render(const View &v, vec3 focus, GLuint outFb, int outW, int out
   if (!iv.empty()) glBufferData(GL_ARRAY_BUFFER, iv.size() * sizeof(InstV), iv.data(), GL_STREAM_DRAW);
   tex(TU_DEF, GL_TEXTURE_2D, defTex);
   if (defN) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, LN + 1, defN, GL_RGBA, GL_FLOAT, defs.data());
-  defN = 0;
+  if (boneN) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, DMAX, LN + 1, boneN, GL_RGBA, GL_FLOAT, &defs[(size_t)DMAX * (LN + 1)]);
+  defN = boneN = 0;
   glBindBuffer(GL_UNIFORM_BUFFER, ubo);
   glBufferData(GL_UNIFORM_BUFFER, sizeof fr, &fr, GL_STREAM_DRAW);
   glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);

@@ -5,6 +5,7 @@
 //   hour h   rain 0..1      warp x z [degrees]            car cab            a new one, by number or part of its name, with him at the wheel
 //   tripod x y z ax ay az   a camera that stands and looks at ax ay az; tripod alone takes it away.   eye ...: one that goes with the player, eye off
 //   time n [label]          what n steps cost without and with pictures
+//   camera x y z x y z [fov] | off   looks from the first point at the second, whatever the player does
 //   shot name               name.png in --out             state              one line of JSON on standard output
 //   set name number         cash health armor heat rate fog weapon, and what modules add               quit
 // Without --mute the sound of it all goes into sound.wav. The game keeps its saves in --out/save, which starts empty.

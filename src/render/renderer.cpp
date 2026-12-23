@@ -93,8 +93,8 @@ void Renderer::init(const std::function<void(float)> &show) {  // show: told now
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, roofTex, 0);
   glDrawBuffer(GL_NONE);
   glReadBuffer(GL_NONE);
-  defs.resize(DMAX * (LN + 1));
-  defTex = makeTex(LN + 1, DMAX, GL_RGBA32F, GL_RGBA, GL_FLOAT, defs.data(), false);
+  defs.resize((DMAX + BMAX) * (LN + 1));
+  defTex = makeTex(LN + 1, DMAX + BMAX, GL_RGBA32F, GL_RGBA, GL_FLOAT, defs.data(), false);
   lDat = makeTex(3, LMAX, GL_RGBA32F, GL_RGBA, GL_FLOAT, nullptr, false);
   lIdx = makeTex(GRID * 4, GRID, GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr, false);
   glGenVertexArrays(1, &partVao);
