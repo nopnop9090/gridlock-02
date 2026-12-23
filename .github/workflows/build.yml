@@ -15,7 +15,6 @@ jobs:
         include:
           - {name: windows, os: windows-2022, preset: windows-msvc, exe: build/windows-msvc/Release/gridlock.exe}
           - {name: linux, os: ubuntu-24.04, preset: linux, exe: build/linux/gridlock}
-          - {name: macos, os: macos-15, preset: macos, exe: build/macos/gridlock}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
