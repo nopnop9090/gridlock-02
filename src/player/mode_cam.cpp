@@ -246,7 +246,7 @@ View ModeCam::update(const Snap &s, float dt) {
     }
     float R = room(p0, d, D);
     if (!vs) {
-      lift = damp(lift, smooth(1.7f, .5f, R) * std::max(0.f, 1.05f - pitch), 6, dt);
+      lift = player.scope > .5f ? 0 : damp(lift, smooth(1.7f, .5f, R) * std::max(0.f, 1.05f - pitch), 6, dt);  // the glass is not a camera squeezed in
       if (lift > .02f) {
         d = away(pitch + lift);
         R = room(p0, d, D);
@@ -301,6 +301,7 @@ View ModeCam::update(const Snap &s, float dt) {
     ChaseCam::aside(eye, flat(d) * -1.f, rt);
     eye.y = std::max(eye.y, std::max(g, w));
     at = p0 + vec3{0, vs ? .12f + tall * .1f : .06f, 0} - d * .5f;
+    if (!vs && player.scope > .5f) at = eye - d * 10.f;  // the glass looks where the camera is turned, without the lift that keeps his head out of the middle
     v.roll = roll;
   }
   oldEye = eye;

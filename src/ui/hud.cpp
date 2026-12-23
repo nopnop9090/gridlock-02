@@ -296,7 +296,6 @@ void Hud::corner(float dt) {
     ink.icon(WEAPON[hero.weapon].icon, xr - 32, y + 32, 43, C(Ink::NIGHT));
   }
   ammoSticker(xr - 3, y + 62);
-  classRow();
   // time and money, on a soft shade that keeps them readable over bright signs
   ink.shade(xr - 196, y - 2, 132, 62, 30, 44, C(Ink::NIGHT, .15f));
   ink.shade(xr - 166, y + 68, 168, hero.heat > .05f ? 56 : 26, 14, 30, C(Ink::NIGHT, .15f));

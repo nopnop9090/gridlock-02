@@ -35,8 +35,8 @@ void Player::sight(const View &v, float a) const {
   };
   auto C = [](unsigned h, float q) { return Ink::C(h, q); };
   auto hair = [&](vec2 p, vec2 q, float t, vec4 c, float s) {  // with a dark rim, to be seen on anything
-    ink.line(p, q, t + 2, vec4{0, 0, 0, .42f * s});
-    ink.line(p, q, t, c);
+    ink.line(p, q, t + 2.8f, vec4{0, 0, 0, .66f * s});
+    ink.line(p, q, t * 1.2f, c);
   };
 
   // through the telescope
@@ -217,10 +217,10 @@ void ammoSticker(float xr, float y) {
   ink.text(FN_STEN, 25, xr - wd - 5, y, Ink::C(m <= 0 ? Ink::STOP : low ? 0xffb03a : 0xffffff), fmt("%d", m), 1, o);
 }
 
-void classRow() {
+float classRow(float yb) {
   const float t = player.switchT;
-  if (t > 2.4f || hero.mode != PM_FOOT) return;
-  const float a = sat(t * 9) * sat((2.4f - t) * 3.5f), cw = 74, gap = 6, w8 = 8 * cw + 7 * gap, x0 = (ink.W - w8) * .5f, y = ink.H - 118;
+  if (t > 2.4f || hero.mode != PM_FOOT || hero.dead) return 0;
+  const float a = sat(t * 9) * sat((2.4f - t) * 3.5f), cw = 74, gap = 6, w8 = 8 * cw + 7 * gap, x0 = (ink.W - w8) * .5f, y = yb - 52;
   Ink::Dim d(ink, a);
   const int w = hero.weapon;
   Ink::Fx o;
@@ -248,4 +248,5 @@ void classRow() {
     ink.text(FN_DIN, 15, x + 6, y + (own ? 7 : 10), own ? Ink::C(Ink::NIGHT) : Ink::C(Ink::PAPER, show >= 0 ? .9f : .4f), fmt("%d", c + 1));
     for (int i = 0; i < many && many > 1; i++) ink.disc(x + cw - 8 - i * 7, y + (own ? 42 : 39), 2, own ? Ink::C(Ink::NIGHT) : Ink::C(Ink::CAB, .9f));
   }
+  return (yb - y + 48) * sat((2.4f - t) * 3.5f);  // what stands on it sinks as it fades
 }

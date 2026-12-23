@@ -145,6 +145,8 @@ struct Player {
   float climb = 0, climbed = 0, drift = 0;       // recoil still to come, and to go back
   float hitT = 9, killT = 9, scope = 0;          // since a shot of his found somebody; ended one of the dead. scope: 0..1 looking through the telescope
   bool hitHead = false, dry = false, quick = false, blade = false, steady = false;  // quick: thrown by the other key. steady: aiming on purpose
+  bool glassed = false;  // looking through the telescope; glassTilt: what it has done to the camera, to be undone
+  float glassTilt = 0;
   int cues = 0;
   int held() const { return quick ? tossArm : hero.weapon; }  // what is in his hand right now
   float tapT = 0;

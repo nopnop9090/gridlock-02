@@ -2,4 +2,4 @@
 #pragma once
 
 void ammoSticker(float xr, float y);  // rounds loaded and in the pockets, by the weapon in the corner: its right edge, middle of the letters
-void classRow();                      // the eight classes with what he has of each, for a moment after he has changed weapons
+float classRow(float yb);      // the eight classes for a moment after a change, ending at yb; returns the height it needs

@@ -63,7 +63,7 @@ float Player::slow() const {
 void Player::disarm() {
   reloadT = tossT = -1;
   cock = busy = spinV = scope = 0;
-  quick = blade = false;
+  quick = blade = glassed = false;
   lockNpc = lockCar = lockZom = -1;
 }
 
@@ -487,6 +487,12 @@ void Player::arms(const Input &in, float dt) {
   aimW = damp(aimW, aiming ? 1 : 0, aiming ? 16 : 9, dt);
   hero.aim = aimW;
   scope = damp(scope, w == WP_HUNTING && in.down[K_AIM] && aimW > .8f && reloadT < 0 && sinceShot > .45f && ground ? 1 : 0, 14, dt);
+  if ((scope > .5f) != glassed) {  // the eye sits lower than the camera: it is turned so that the glass shows what the cross hairs did
+    glassed = !glassed;
+    const vec3 e = aimAt - eye;
+    if (glassed) glassTilt = clampf(atan2f(-e.y, std::max(1.f, len(flat(e)))) - mcam.pitch, -.6f, .6f);
+    mcam.pitch = clampf(mcam.pitch + (glassed ? glassTilt : -glassTilt), -1.15f, 1.25f);
+  }
   if (!isAimed(w) && !quick && aiming && lockNpc < 0 && lockZom < 0 && !mouse && !q && cock <= 0 && tossT < 0) aiming = false;
 
   throwing(in, dt, free);

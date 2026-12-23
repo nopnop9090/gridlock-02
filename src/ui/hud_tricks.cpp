@@ -31,9 +31,11 @@
 #include "player/mode_cam.h"
 #include "missions/missions.h"
 #include "ui/ink.h"
+#include "weapons/sights.h"
 #include "ui/ink_draw.h"
 #include "ui/key_sheet.h"
 #include "ui/hud.h"
+#include "weapons/sights.h"
 
 // ---- tricks: score at the upper left, the running combo at the foot, shouts in between ----
 float Hud::score(const Skater &k, const Snap &s, float dt, float y) {
@@ -673,6 +675,10 @@ void Hud::live(const Skater &k, const Snap &s, const View &v, float dt) {
   }
   {
     Ink::Dim calm(ink, 1 - helpA);
+    if (const float h = classRow(yb); h > 0) {
+      take(ink.W * .5f - 320, yb - h, 640, h);
+      yb -= h;
+    }
     yb -= talk(yb, dt);
     int nv = missions.pull >= 0 && missions.reach(missions.pull) ? missions.pull : player.nearVeh;
     bool ride = nv >= 0 && nv < VEH_MAX && cars.v[nv].on && (s.mode == PM_FOOT || s.mode == PM_BOARD || s.mode == PM_SWIM) && !over;
