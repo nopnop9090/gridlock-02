@@ -616,9 +616,10 @@ static std::string scripted(const tools::Args &a) {
     return "";
   }
   if (what == "hunt") {  // zombies hunt <heat>: they come by themselves, as far as the night lets them
-    night.phase = NP_HUNT;
+    const float heat = (float)a.num(1);  // below 0: no more
+    night.phase = heat < 0 ? NP_DAY : NP_HUNT;
     night.t = 45;
-    night.heat = (float)a.num(1);
+    night.heat = std::max(0.f, heat);
     return "";
   }
   if (what == "aim") {  // zombies aim <n>: does a shot at a part of the nearest n hit that part, or at least that one?

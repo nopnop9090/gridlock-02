@@ -103,6 +103,7 @@ zombies hit chest 3 6
 wait 20
 shot night
 zombies gore 2
+zombies hunt -1
 zombies crumble
 wait 60
 shot ash
