@@ -57,8 +57,8 @@ struct Dead : Foley {
       }
       const float g = ph < .62f ? sinf(PI * ph / .62f) * ph / .62f * beat : 0, d = g - prev;  // opens slowly, snaps shut
       prev = g;
-      const float hiss = nz(), src = d * 11.f + hiss * q.air * (.12f + .5f * g);
-      float y = F[0].bp(src) * 1.5f + F[1].bp(src) * .85f + F[2].bp(src) * .5f + F[3].bp(src) * .25f + src * .10f + (N[0].bp(hiss) + .5f * N[1].bp(hiss)) * q.air * .5f;
+      const float hiss = nz(), src = d * SR / (std::max(40.f, hz) * 5.f) + hiss * q.air * (.03f + .22f * g);
+      float y = F[0].bp(src) * 1.5f + F[1].bp(src) * .85f + F[2].bp(src) * .5f + F[3].bp(src) * .25f + src * .10f + (N[0].bp(hiss) + .5f * N[1].bp(hiss)) * q.air * (.07f + .25f * g);
       if (q.wet > 0) {  // bubbles come up through it
         if (bubble < .01f && r.chance(38.f * q.wet / SR)) bubble = r.r(.5f, 1.2f), bubF = r.r(170, 520);
         bubble *= 1 - 26.f / SR;
