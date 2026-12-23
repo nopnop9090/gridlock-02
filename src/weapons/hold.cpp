@@ -78,7 +78,10 @@ void holdWeapon(BodyIn &b, const HoldIn &h, vec3 &dir, vec3 &up) {
     }
     if (s.hold == WH_THROW) {
       gripAlong(b, 1, norm(F * .55f + U * .75f));
-      if (h.aim > .02f) b.look = norm(lerp(b.look, d, a));
+      if (h.aim > .02f) {  // held ready by the shoulder, so that one sees what he is about to do
+        b.look = norm(lerp(b.look, d, a));
+        fistTo(b, 1, shoulderAt(b, 1) + f0 * .22f + dr * .12f - U * .06f, dr * .7f - U * .8f, -dr + U * .2f, a);
+      }
       return;
     }
   }
