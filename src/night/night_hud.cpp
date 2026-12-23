@@ -98,7 +98,8 @@ float NightHud::kits(float xr, float y) {
     ink.icon(IC_CROSS, x, y + 10, 14, C(0xffffff));
     x -= 27;
   }
-  ink.key(x + 9 - ink.keyW("H", 10.5f), y + 10, "H", 10.5f);
+  const std::string key = hero.mode == PM_FOOT ? "H" : "9";  // H is the horn at the wheel
+  ink.key(x + 9 - ink.keyW(key, 10.5f), y + 10, key, 10.5f);
   return 28;
 }
 

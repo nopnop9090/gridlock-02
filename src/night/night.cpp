@@ -189,6 +189,10 @@ void Night::begin(NightWhy why) {
   surgeT = 38;
   sirenT = .4f;
   warned = 99;
+  if (!lived && !progress.medkits) {  // the first time he has one on him, and learns what it is for
+    progress.medkits = 1;
+    gDash.hint("There is a medkit in your jacket. You do not remember putting it there. Press H to use it", 7);
+  }
   lived = true;
   police.clear();
   errands.clear();
@@ -382,7 +386,7 @@ void Night::step(float dt) {
     case NP_FRENZY: {
       if (!hero.dead) left -= dt;
       const float u = sat(1 - left / total);
-      heat = std::min(1.f, .075f * std::min(nights, 9) + .04f + .22f * u + (phase == NP_FRENZY ? .12f : 0));
+      heat = std::min(1.f, .072f * std::min(nights, 10) + .01f + .15f * u + (phase == NP_FRENZY ? .08f : 0));
       if (fixHeat >= 0) heat = fixHeat;
       // it comes nearer and goes away again, never by the clock
       swell += dt * (.115f + .10f * heat);
@@ -438,7 +442,7 @@ void Night::killed(int kind, vec3 p, int weapon, bool head) {
     int xp, cash;
   };
   static_assert(sizeof byKind / sizeof *byKind == ZK_N, "one for each");
-  static const Worth W_[ZK_N] = {{8, 3}, {11, 5}, {6, 2}, {14, 7}, {18, 9}, {24, 14}, {70, 45}, {15, 8}, {140, 120}};
+  static const Worth W_[ZK_N] = {{8, 6}, {11, 9}, {6, 5}, {15, 14}, {18, 16}, {24, 22}, {70, 70}, {15, 14}, {140, 180}};
   if (!on()) return;
   const Worth &q = W_[std::max(0, std::min((int)ZK_N - 1, kind))];
   kills++;

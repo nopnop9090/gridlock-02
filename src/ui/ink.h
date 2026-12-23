@@ -190,7 +190,7 @@ struct Ink {
   }
 
   // ---- small parts used everywhere ----
-  char label[27] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  char label[28] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ,";
   std::string mark(std::string k) const;
   float keyW(const std::string &k, float s) const { return std::max(s * 1.72f, width(FN_CAPS, s, mark(k)) + s * .95f); }
   float key(float x, float y, const std::string &k, float s = 13, unsigned face = PAPER);

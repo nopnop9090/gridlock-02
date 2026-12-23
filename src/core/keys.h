@@ -40,10 +40,9 @@ enum Key {
   K_6,
   K_7,
   K_8,
-  K_9,
   K_0,
   K_NIGHT,    // held: zombie time
-  K_MEDKIT,
+  K_MEDKIT,   // 9 wherever he is; on foot H as well
   K_THROW,
   K_NEXT,
   K_PREV,  // the mouse wheel, one hit per notch

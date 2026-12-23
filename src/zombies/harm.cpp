@@ -13,6 +13,7 @@
 #include "ui/dash.h"
 #include "vehicles/car_solid.h"
 #include "vehicles/garage.h"
+#include "weapons/arsenal.h"
 #include "world/world.h"
 #include "zombies/horde.h"
 
@@ -191,7 +192,7 @@ void Horde::die(int i, vec3 at_, vec3 dv, int weapon, int by, bool head) {
   }
   if (by == DR_PLAYER) {
     night.killed(a.kind, c, weapon, head);
-    if (r.chance(a.kind == ZK_BRUTE || a.kind == ZK_HERALD ? 1.f : .13f)) {
+    if (r.chance(a.kind == ZK_BRUTE || a.kind == ZK_HERALD ? 1.f : .17f)) {
       for (ZomPick &q : pick)
         if (!q.on) {
           q = ZomPick();
@@ -200,7 +201,7 @@ void Horde::die(int i, vec3 at_, vec3 dv, int weapon, int by, bool head) {
           q.p = a.p + vec3{r.r(-.4f, .4f), 0, r.r(-.4f, .4f)};
           q.p.y = std::max(W.ground(q.p.x, q.p.z, a.p.y + .6f).y, waterY(q.p.x, q.p.z)) + .02f;
           const float d = r.f();
-          q.what = d < .55f ? ZomPick::AMMO : d < .85f ? ZomPick::CASH : ZomPick::MED;
+          q.what = d < .62f ? ZomPick::AMMO : d < .88f ? ZomPick::CASH : ZomPick::MED;
           break;
         }
     }
@@ -521,8 +522,7 @@ void Horde::picks(float dt) {
       for (int k = WP_PISTOL; k < WP_N; k++)
         if (hero.has[k] && (k == hero.weapon || r.i(++n) == 0) && (w != hero.weapon || w < WP_PISTOL)) w = k;
       if (w < 0) continue;
-      const int more = w == WP_SMG ? 20 : w == WP_PISTOL ? 10 : 4;
-      hero.ammo[w] += more;
+      if (!arsenal.add(w, std::max(1, (int)(WEAPON[w].box * r.r(.35f, .6f))))) continue;  // his pockets are full: it stays there
       gDash.hint("Ammunition", 1.6f);
       snd.play(SX_RELOAD, .5f);
     }

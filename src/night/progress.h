@@ -20,7 +20,7 @@ struct Progress {
   // ---- for the books ----
   int dead = 0, heads = 0, bestStreak = 0, bestNight = 0, lost = 0, jobs = 0;  // laid to rest in all, by the head, longest streak, most in one night
   // xp needed for a rank, from nothing. The first evening opens one or two, the last one takes about ten
-  static int need(int rank) { return 60 * rank + 55 * rank * rank; }
+  static int need(int rank) { return 150 * rank + 100 * rank * rank; }
   float share() const { return rank >= RANK_MAX ? 1.f : sat((float)(xp - need(rank)) / (need(rank + 1) - need(rank))); }
   static const char *title(int rank);
   static std::string opens(int rank);  // what a rank puts on the shelves, "" for nothing

@@ -45,7 +45,7 @@ void Progress::bitten(float a) {
   hero.hp = std::min(hero.hp, std::max(.02f, cap()));
   coughT = std::min(coughT, 4.f);
   biteT = 0;
-  if (first && a > 0) gDash.hint("You have been bitten. A clinic can treat the infection, a medkit slows it: press H", 6);
+  if (first && a > 0) gDash.hint(std::string("You have been bitten. A clinic can treat the infection, a medkit slows it: press ") + std::string(hero.mode == PM_FOOT ? "H" : "9"), 6);
 }
 
 bool Progress::medkit() {

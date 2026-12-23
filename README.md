@@ -60,12 +60,14 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 | R | Reload |
 | 1 to 8, mouse wheel | Weapon class, again: the next one in it |
 | , | Throw a grenade or a molotov |
-| H | Use a medkit |
+| H, 9 | Use a medkit (9 also works at the wheel) |
 | Y (hold) | Start zombie time |
 | M | Open the city map |
 | Z | Replay the last trick, stunt or crash |
 | Tab | Show all controls |
 | Esc | Pause |
+
+Keys are taken by their place on the keyboard, and the game shows what yours has printed there. On a German keyboard zombie time is therefore on the key marked Z, and the replay on the one marked Y.
 
 ### Zombie time
 

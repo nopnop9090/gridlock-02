@@ -641,12 +641,33 @@ void Player::drawItem(const Skel &k, int item, vec3 aim, const ArmS *a) {  // wh
   }
 }
 
+// In zombie time a lamp is clipped to his jacket. Nobody has to switch it on: it goes where he looks, or where he aims, and shudders when it comes near.
+void Player::torch(const Snap &s, const View &v) {
+  const float on = smooth(.35f, .8f, gEnv.dark);
+  if (on <= 0 || s.mode == PM_SWIM || s.mode == PM_CAR || s.mode == PM_ENTER) return;
+  const vec3 f = yawDir(s.heading), chest = s.sk.j[J_CHEST];
+  vec3 d = norm(f + vec3{0, -.10f, 0});
+  if (v.live && s.mode != PM_RAGDOLL) {
+    const vec3 look = norm(v.at - v.eye);
+    const float k = smooth(-.35f, .35f, dot(norm(flat(look)), f));  // not backwards through himself
+    d = norm(lerp(d, look + vec3{0, .03f, 0}, k));
+  }
+  if (const float a = len(s.aim); a > .05f) d = norm(lerp(d, norm(s.aim), sat(a * 1.5f)));
+  if (s.mode == PM_RAGDOLL) d = norm(s.sk.j[J_HEAD] - s.sk.j[J_PELVIS] + f * .5f);
+  const float shy = gEnv.dread > .6f && sinf(s.t * 41) + sinf(s.t * 67.3f) + sinf(s.t * 11.7f) > 2.35f - 1.1f * (gEnv.dread - .6f) ? .35f : 1.f;
+  const vec3 p = chest + d * .30f + vec3{0, .12f, 0};
+  R.light(p, vec3{8.6f, 8.1f, 6.9f} * (on * shy), 44, d, .80f);
+  R.light(p + d * .5f, vec3{.30f, .29f, .25f} * (on * shy), 7);  // what spills beside it
+  fx.shine(p, vec3{.9f, .85f, .7f} * (on * shy * .35f * std::max(0.f, dot(d, norm(v.eye - p)))), .5f, .02f);
+}
+
 void Player::draw(MB &b, const Snap &s, const View &v) {
   if (s.flags & SNF_HIDE) return;
   bool hide = false;
   if (hide || len(v.eye - s.sk.j[J_HEAD]) < .42f) return;
   drawPerson(b, s.sk, look, 0);
   drawItem(s.sk, s.item, s.aim, &s.arm);
+  torch(s, v);
   if (s.mode != PM_CAR && s.mode != PM_BIKE && s.mode != PM_SWIM) fx.feet(s.sk, len(s.pos - v.eye));
 }
 

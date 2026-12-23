@@ -182,7 +182,7 @@ std::string Front::note(int id) const {
       std::string s = w.substr(1);
       for (char &c : s) c = (char)tolower(c);
       return s;
-    }() + "." : fmt("%d minutes. Clinics and depots close. Or hold Y in the street.", Night::LENGTH[night.length]);
+    }() + "." : fmt("%d minutes. Clinics and depots close. Or hold %s in the street.", Night::LENGTH[night.length], ink.mark("Y").c_str());
   }
   if (!asked) return "";
   if (id == 7) return "The new game takes the place of the saved one.";

@@ -242,6 +242,7 @@ struct Player {
   // ---- drawing, from the snapshot only ----
   void drawItem(const Skel &k, int item, vec3 aim = {0, 0, 0}, const ArmS *a = nullptr);
   void draw(MB &b, const Snap &s, const View &v);
+  void torch(const Snap &s, const View &v);  // the lamp on his jacket
   void sight(const View &v, float a = 1) const;
   void write(Snap &s) const;
 };

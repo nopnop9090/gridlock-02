@@ -144,6 +144,8 @@ bool Horde::arrive(int kind) {
       p.y = W.ground(p.x, p.z, p.y).y;
       bool busy = false;
       for (const Zom &a : z) busy |= a.on && a.st == ZS_RISE && len(a.p - p) < 1.2f;
+      float way, up;
+      if (zomNav.f[zomNav.shown].ok && (zomNav.way(p, way, up), way >= ZomNav::FAR)) continue;
       if (busy) continue;
       if (Zom *b = spawn(kind, p, atan2f(me.z - p.z, me.x - p.x))) burstOut(*b, 2), b->hunts = true;
       return true;
@@ -170,8 +172,17 @@ bool Horde::arrive(int kind) {
           return true;
         }
       }
+      if (hero.mode == PM_SWIM && d < 34) {  // he swims: then they come up beside him, from below
+        const float wy = waterY(p.x, p.z);
+        Zom *b = spawn(kind == ZK_BRUTE || kind == ZK_SKATER || kind == ZK_RIOT ? ZK_SHAMBLER : kind, {p.x, wy - 1.35f, p.z}, atan2f(me.z - p.z, me.x - p.x));
+        if (!b) return true;
+        b->wet = b->hunts = true;
+        fx.splash({p.x, wy, p.z}, .8f, {0, 1, 0});
+        return true;
+      }
       continue;
     }
+    bool edge = false;
     if (fabsf(g.y - me.y) > 5 && me.y > g.y) {  // he is up on something: they come over its edge
       const vec3 s = yawDir(a);
       float last = me.y;
@@ -179,6 +190,7 @@ bool Horde::arrive(int kind) {
         const vec3 q = me + s * k;
         const float y = W.ground(q.x, q.z, last + .6f).y;
         if (y < last - 3) {
+          edge = true;
           if (k < 7) break;
           vec3 at = me + s * (k - .9f), nn;
           at.y = last;
@@ -188,12 +200,13 @@ bool Horde::arrive(int kind) {
         }
         last = y;
       }
-      continue;
+      if (edge) continue;  // else it is only a hillside
     }
-    if (g.y > me.y + 1.5f) continue;
+    const bool soil = g.surf == SF_GRASS || g.surf == SF_DIRT;
+    if (g.y > me.y + (soil ? 14.f : 1.5f)) continue;
     vec3 nn;
     vec3 q = p;
-    if (W.collide(q, .42f, .3f, 1.9f, nn) || g.n.y < .95f) continue;
+    if (W.collide(q, .42f, .3f, 1.9f, nn) || g.n.y < (soil ? .72f : .95f)) continue;
     if (W.ray(p + vec3{0, .3f, 0}, {0, 1, 0}, 2.4f) < 2.3f) continue;
     bool car = false;
     for (const Vehicle &c : cars.v) car |= c.on && len(flat(c.p - p)) < c.s().half.x + .9f;
@@ -212,9 +225,27 @@ bool Horde::arrive(int kind) {
     }
     if (!legs && !hid) continue;
     if (kind == ZK_SKATER || kind == ZK_HERALD) continue;  // these are only ever seen coming
-    const bool soil = g.surf == SF_GRASS || g.surf == SF_DIRT;
     if (!soil && g.id >= 0 && g.y > 2.f) continue;  // no manholes on a bridge or a roof
     if (Zom *b = spawn(kind, p, yaw)) burstOut(*b, soil ? 1 : 0);
+    return true;
+  }
+  return false;
+}
+
+// A yard with walls all round, or some other place where nobody finds the way to him: he has not been forgotten. They dig.
+bool Horde::within(int kind) {
+  const ZomNav::Field &f = zomNav.f[zomNav.shown];
+  for (int n = 0; n < 40; n++) {
+    const int i = r.i(ZomNav::N), k = r.i(ZomNav::N);
+    const float d = f.d[(size_t)k * ZomNav::N + i];
+    if (d >= ZomNav::FAR || d < 4.5f || d > 45) continue;
+    vec3 p{f.x0 + i + .5f, 0, f.z0 + k + .5f}, nn;
+    const Ground g = W.ground(p.x, p.z, hero.p.y + 1.6f);
+    p.y = g.y;
+    if (fabsf(p.y - hero.p.y) > 4 || p.y < waterY(p.x, p.z)) continue;
+    vec3 q = p;
+    if (W.collide(q, .42f, .3f, 1.9f, nn)) continue;
+    if (Zom *b = spawn(kind == ZK_SKATER || kind == ZK_BRUTE ? ZK_RUNNER : kind, p, atan2f(hero.p.z - p.z, hero.p.x - p.x))) burstOut(*b, g.surf == SF_GRASS || g.surf == SF_DIRT ? 1 : 0), b->hunts = true;
     return true;
   }
   return false;
@@ -233,12 +264,12 @@ void Horde::people(float dt) {
       a.stuck = way >= ZomNav::FAR ? a.stuck + .5f : std::max(0.f, a.stuck - 1);
       if (d > 105 || ((d > 62 || a.stuck > 12) && hidden(a.p))) drop(i), alive--;
     }
-  const float ramp = smooth(0, 45, night.t + (night.phase == NP_FRENZY ? 90.f : 0.f)), full = (14 + 58 * night.heat) * lerp(.4f, 1.f, ramp) * (night.phase == NP_FRENZY ? 1.45f : 1.f) * (1 + .15f * night.dread);
+  const float ramp = smooth(0, 45, night.t + (night.phase == NP_FRENZY ? 90.f : 0.f)), full = (7 + 66 * night.heat) * lerp(.4f, 1.f, ramp) * (night.phase == NP_FRENZY ? 1.1f + .4f * night.heat : 1.f) * (1 + .15f * night.dread);
   const int want = std::min((int)LIVE - 2, (int)full);
   debt = std::min(debt, 8.f);
   wait -= dt;
   if (wait > 0 || alive >= want + (int)debt) return;
-  wait = alive < want / 2 ? .12f : r.r(.25f, .8f);
+  wait = alive < want / 2 ? .2f : r.r(.5f, 1.5f) * lerp(1.15f, .3f, night.heat);
   int kind = pickKind();
   if (night.phase == NP_FRENZY && night.heat >= ZOMS[ZK_HERALD].heat && !spoke) {  // one, once
     for (Zom &a : z)
@@ -246,7 +277,11 @@ void Horde::people(float dt) {
     if (!spoke) kind = ZK_HERALD;
   }
   const int before = alive;
-  if (arrive(kind) && alive > before) {
+  bool in = false;
+  if (alone_ > 4) in = within(kind);
+  if (in || arrive(kind)) alone_ = in ? 5 : 0;
+  else alone_ += std::max(wait, dt);
+  if (alive > before) {
     if (kind == ZK_HERALD) spoke = 1, sayT = 3;
     if (debt >= 1) debt -= 1;
   }

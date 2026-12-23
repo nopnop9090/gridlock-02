@@ -2,9 +2,9 @@
 #include "zombies/kinds.h"
 
 //                             walk  run   hp    dmg   bite  reach every mass scale spr  heat  share most xp  head  limb
-const ZomSpec ZOMS[ZK_N] = {{"shambler", .55f, 1.15f, 1.0f, .10f, .05f, 1.05f, 1.5f, 72, 1.00f, .06f, 0, 1.00f, 96, 10, 4.0f, .55f},
-                            {"runner", 1.1f, 4.9f, .75f, .08f, .04f, 1.10f, .95f, 66, .98f, .05f, .08f, .34f, 30, 18, 4.0f, .50f},
-                            {"crawler", .35f, .80f, .60f, .09f, .06f, .95f, 1.3f, 50, 1.00f, .05f, 0, .13f, 14, 8, 3.0f, .45f},
+const ZomSpec ZOMS[ZK_N] = {{"shambler", .55f, 1.15f, 1.0f, .085f, .045f, 1.05f, 1.5f, 72, 1.00f, .06f, 0, 1.00f, 96, 10, 4.0f, .55f},
+                            {"runner", 1.1f, 4.9f, .75f, .07f, .035f, 1.10f, .95f, 66, .98f, .05f, .08f, .34f, 30, 18, 4.0f, .50f},
+                            {"crawler", .35f, .80f, .60f, .08f, .05f, .95f, 1.3f, 50, 1.00f, .05f, 0, .13f, 14, 8, 3.0f, .45f},
                             {"bloater", .50f, .85f, 2.6f, .14f, .10f, 1.25f, 1.9f, 160, 1.06f, .04f, .15f, .085f, 6, 30, 1.6f, 1.6f},
                             {"screamer", .60f, 2.1f, .80f, .07f, .04f, 1.05f, 1.4f, 52, 1.02f, .03f, .20f, .055f, 3, 35, 4.0f, .60f},
                             {"riot", .75f, 2.0f, 2.2f, .13f, .05f, 1.15f, 1.3f, 105, 1.04f, .02f, .25f, .10f, 10, 40, 3.0f, 1.3f},

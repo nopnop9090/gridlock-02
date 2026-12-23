@@ -9,6 +9,7 @@
 #include "game/game.h"
 #include "game/snapshot.h"
 #include "night/clinics.h"
+#include "night/depots.h"
 #include "night/night.h"
 #include "night/progress.h"
 #include "platform/system.h"
@@ -32,21 +33,21 @@ struct Bot {
   Style style = FIGHT;
   // ---- what he is at ----
   int foe = -1, foeId = 0;
-  float seenT = 0, thinkT = 0, throwT = 0, armT = 0, stuckT = 0, side = 1;
+  float seenT = 0, thinkT = 0, throwT = 0, armT = 0, stuckT = 0, bolt = 0;
   vec3 err, go, was;
   // ---- what it has brought ----
   float least = 1, hurt = 0, secs = 0, worst = 0;
-  int shots = 0, thrown = 0, kits = 0, most = 0;
+  int hits = 0, vain = 0, shots = 0, thrown = 0, kits = 0, most = 0;
   bool lived = true;
   int rounds[WP_N] = {};
 
   void begin() {
     least = hero.hp;
     hurt = secs = worst = 0;
-    shots = thrown = kits = most = 0;
+    hits = vain = shots = thrown = kits = most = 0;
     lived = true;
     foe = -1;
-    seenT = thinkT = throwT = armT = stuckT = 0;
+    seenT = thinkT = throwT = armT = stuckT = bolt = 0;
     was = hero.p;
     for (int i = 0; i < WP_N; i++) rounds[i] = arsenal.rounds(i);
   }
@@ -60,8 +61,8 @@ struct Bot {
     float most_ = -1e9f;
     for (int k = 0; k < 16; k++) {
       const vec3 d = yawDir(k * TAU / 16);
-      const float open = room(hero.p, d, 14);
-      float s = std::min(open, 12.f) * .55f + 1.2f * dot(d, go);
+      const float open = room(hero.p, d, 45);
+      float s = std::min(open, 12.f) * .55f + .11f * open + (bolt > 0 ? 5.f : 2.f) * dot(d, go);
       if (open < 2.5f) s -= 9;
       const vec3 there = hero.p + d * std::min(open, 7.f);
       if (W.ground(there.x, there.z, hero.p.y + 1).y < hero.p.y - 2) s -= 12;  // not into the river
@@ -145,21 +146,29 @@ struct Bot {
         const vec3 c = zombies.at(i), e = c - eye;
         const float d = len(e);
         if (d > 45) continue;
+        if (i == foe && vain > 5 + WEAPON[hero.weapon].automatic * 12) continue;  // there must be something in between
         float s = d * (z.st == ZS_DOWN ? 1.8f : z.kind == ZK_RUNNER || z.kind == ZK_SKATER ? .6f : z.kind == ZK_SCREAMER ? .7f : z.kind == ZK_BRUTE ? 1.3f : 1.f);
         s *= 1.35f - .35f * dot(e / std::max(d, .1f), hero.look);  // what he sees rather than what is behind him
         if (i == foe) s *= .75f;
         if (s < best && W.ray(eye, e / std::max(d, .1f), d) > d - .6f) best = s, o = i;
       }
       if (o != foe || gone) seenT = r.r(.16f, .34f);  // a moment until the hand follows
+      if (o != foe) vain = 0;
       foe = o;
       foeId = o >= 0 ? horde.z[o].id : 0;
       thinkT = r.r(.25f, .5f);
       err = r.dir() * r.r(.0f, .24f);
-      if (r.chance(.3f)) side = -side;
     }
     seenT -= dt;
     const vec3 eye = hero.p + vec3{0, 1.5f, 0};
     const float d = foe >= 0 ? len(zombies.at(foe) - eye) : 1e9f;
+    // ---- too many, too near: he turns round and runs until there is room again
+    int close = 0;
+    for (const Zom &z : horde.z) close += z.walks() && z.st != ZS_DOWN && z.st != ZS_RISE && len(z.p - hero.p) < 5;
+    bolt -= dt;
+    if (bolt < -1.5f && (close >= 3 || (close >= 1 && hero.hp < .35f) || (close && isGun(hero.weapon) && player.reloadT >= 0))) bolt = r.r(2.2f, 4.f);
+    if (bolt > 0 && near_ > 14) bolt = 0;
+    const bool away = bolt > 0 || (style == RUN && near_ < 30);
     // ---- with what
     const bool busy = progress.use >= 0;
     if (armT < 0 && !busy && player.cock <= 0 && player.tossT < 0) {
@@ -174,7 +183,7 @@ struct Bot {
     // ---- the eyes
     bool on = false;
     vec3 want;
-    if (foe >= 0 && seenT < 0) {
+    if (foe >= 0 && seenT < 0 && !away) {
       const Zom &z = horde.z[foe];
       vec3 at = zombies.at(foe) + vec3{0, z.kind == ZK_RIOT || z.legless() ? 0.f : .16f, 0} + z.v * (d / 90.f) + err * std::min(1.6f, .35f + d * .05f);
       if (w == WP_FLAMER) at.y -= .1f;
@@ -186,10 +195,10 @@ struct Bot {
       in.mx += a / (.0032f * k);
       in.my += b / (.0028f * k);
       const float off = sqrtf(dy * dy * std::max(.2f, 1 - want.y * want.y) + dp * dp);
-      on = off < std::max(.022f, .42f / std::max(1.f, d)) || (w == WP_FLAMER && off < .2f);
-    } else if (foe < 0 && len(go) > .5f) {
+      on = off < std::max(.012f, .28f / std::max(1.f, d)) || (w == WP_FLAMER && off < .2f);
+    } else if ((away || foe < 0) && len(go) > .5f) {
       const float dy = wrapPi(atan2f(go.z, go.x) - mcam.yaw);
-      in.mx += clampf(dy * 3 * dt, -2.5f * dt, 2.5f * dt) / (.0032f * k);
+      in.mx += clampf(dy * 7 * dt, -5.f * dt, 5.f * dt) / (.0032f * k);
     }
     // ---- the feet
     float danger = 0;
@@ -206,7 +215,9 @@ struct Bot {
     const bool gun = isGun(w), empty = gun && hero.mag[w] <= 0;
     const float shy = style == RUN ? 30.f : isMelee(w) ? (many > 2 ? 3.f : 0.f) : gun && WEAPON[w].range < 45 ? 5.5f : 8.f;
     vec3 walk;
-    if (isMelee(w) && foe >= 0 && many <= 2 && d < 8 && style != RUN && hero.hp > .3f)
+    if (away)
+      walk = go;
+    else if (isMelee(w) && foe >= 0 && many <= 2 && d < 8 && style != RUN && hero.hp > .3f)
       walk = d > WEAPON[w].reach * .85f ? norm(flat(horde.z[foe].p - hero.p)) : vec3{};
     else if (near_ < shy || busy || empty || (near_ < 14 && hero.hp < .4f))
       walk = go;
@@ -218,7 +229,7 @@ struct Bot {
     press(K_DOWN, any && dot(walk, F) < -.35f);
     press(K_RIGHT, any && dot(walk, Rt) > .35f);
     press(K_LEFT, any && dot(walk, Rt) < -.35f);
-    const bool flee = any && (style == RUN || near_ < 2.6f || (hero.hp < .35f && near_ < 9)) && hero.stamina > .15f && !(gun && on && near_ > 1.7f);
+    const bool flee = any && (away || near_ < 2.6f || (hero.hp < .35f && near_ < 9)) && hero.stamina > .05f && !(gun && on && near_ > 1.7f);
     press(K_MANUAL, flee);
     if (any && len(flat(hero.p - was)) < .012f) stuckT += dt;
     else stuckT = std::max(0.f, stuckT - dt);
@@ -229,7 +240,7 @@ struct Bot {
     press(K_ACT, false);
     if (horde.holders && ((int)(secs / dt) % 9) == 0) tap(K_ACT);
     press(K_HORN, false);
-    if (progress.medkits > 0 && !busy && near_ > 3.5f && (hero.hp < std::min(.42f, progress.cap() - .15f) || (progress.infection > .45f && near_ > 8))) tap(K_HORN), kits++;
+    if (progress.medkits > 0 && !busy && near_ > 3.5f && (hero.hp < std::min(.42f, progress.cap() - .15f) || (progress.infection > .45f && near_ > 8))) tap(K_HORN);
     press(K_RESET, false);
     if (gun && player.reloadT < 0 && hero.ammo[w] > 0 && (empty || (near_ > 12 && hero.mag[w] < arsenal.magSize(w) * .45f))) tap(K_RESET);
     // something to throw, when there is a crowd of them
@@ -241,8 +252,8 @@ struct Bot {
       for (const Zom &z : horde.z) round += z.walks() && len(z.p - horde.z[foe].p) < 4.2f;
       if (round >= 4) press(K_THROW, true), throwT = .45f, thrown++;
     }
-    const bool fire = !busy && !in.down[K_THROW] && foe >= 0 && on && (isMelee(w) ? d < WEAPON[w].reach + .55f : d < WEAPON[w].range * .8f && !(d < 6 && (w == WP_ROCKET || w == WP_LAUNCHER)));
-    press(K_AIM, gun && foe >= 0 && !flee && !busy);
+    const bool fire = !busy && !away && !in.down[K_THROW] && foe >= 0 && on && (isMelee(w) ? d < WEAPON[w].reach + .55f : d < std::min(w == WP_HUNTING ? 45.f : 27.f, WEAPON[w].range * .8f) && !(d < 6 && (w == WP_ROCKET || w == WP_LAUNCHER)));
+    press(K_AIM, gun && foe >= 0 && !away && !flee && !busy);
     if (WEAPON[w].automatic)
       press(K_FIRE, fire);
     else if (fire && !in.down[K_FIRE] && player.fireT < .02f && r.chance(.45f))
@@ -255,9 +266,10 @@ struct Bot {
     hurt += std::max(0.f, hpWas - hero.hp) + std::max(0.f, armorWas - hero.armor);
     if (!hero.dead) least = std::min(least, hero.hp);
     else least = 0, lived = false;
+    if (player.hitT < 1 / 70.f && !isMelee(hero.weapon)) hits++, vain = 0;
     for (int i = 0; i < WP_N; i++) {
       const int n = arsenal.rounds(i);
-      if (n < rounds[i] && !hero.dead) shots += rounds[i] - n;
+      if (n < rounds[i] && !hero.dead) shots += rounds[i] - n, vain += rounds[i] - n;
       rounds[i] = n;
     }
   }
@@ -269,10 +281,12 @@ struct Bot {
     const int nights = night.nights, lost = progress.lost;
     for (int i = 0; i < s * 60; i++) {
       const float hp = hero.hp, armor = hero.armor;
+      const int had = progress.medkits;
       play(1 / 60.f);
       const double a = sys::now();
       step(draw);
       slow = std::max(slow, sys::now() - a);
+      kits += progress.medkits < had;
       look(hp, armor);
       if (progress.lost > lost) lived = false;
       if (!lived || night.nights > nights) break;
@@ -287,9 +301,9 @@ struct Bot {
     std::string k;
     for (int i = 0; i < ZK_N; i++)
       if (night.byKind[i]) k += fmt("%s\"%s\":%d", k.empty() ? "" : ",", ZOMS[i].name, night.byKind[i]);
-    printf("%s{\"seconds\":%.0f,\"survived\":%s,\"kills\":%d,\"heads\":%d,\"kinds\":{%s},\"hurt\":%.2f,\"least\":%.2f,\"health\":%.2f,\"infection\":%.2f,\"rounds\":%d,\"thrown\":%d,"
+    printf("%s{\"at\":[%.0f,%.0f],\"seconds\":%.0f,\"survived\":%s,\"kills\":%d,\"heads\":%d,\"kinds\":{%s},\"hurt\":%.2f,\"least\":%.2f,\"health\":%.2f,\"infection\":%.2f,\"rounds\":%d,\"hits\":%d,\"thrown\":%d,"
            "\"kits\":%d,\"cash\":%ld,\"xp\":%d,\"rank\":%d,\"heat\":%.2f,\"most\":%d,\"ms\":%.2f,\"msMost\":%.1f}\n",
-           head, secs, lived ? "true" : "false", night.kills, night.heads, k.c_str(), hurt, least, hero.hp, progress.infection, shots, thrown, kits, night.cash, night.xp, progress.rank, night.heat,
+           head, hero.p.x, hero.p.z, secs, lived ? "true" : "false", night.kills, night.heads, k.c_str(), hurt, least, hero.hp, progress.infection, shots, hits, thrown, kits, night.cash, night.xp, progress.rank, night.heat,
            most, ms, msMost);
     fflush(stdout);
   }
@@ -302,6 +316,7 @@ struct Bot {
       while (clinics.buy(g) && g == 2) {
       }
     if (!hero.has[WP_BAT] && pay(WEAPON[WP_BAT].price)) arsenal.give(WP_BAT), got += " bat";
+    if (hero.armor < .3f && hero.cash > Depots::VEST * 3 && pay(Depots::VEST)) hero.armor = 1, got += " vest";
     if (!hero.has[WP_PISTOL] && pay(WEAPON[WP_PISTOL].price)) arsenal.give(WP_PISTOL), got += " pistol";
     auto feed = [&] {  // the dearest three first
       int o[WP_N], n = 0;
@@ -335,6 +350,7 @@ struct Bot {
 Bot bot;
 }  // namespace
 
+static double secsNow() { return sys::now(); }
 void botCommands(std::function<void(bool)> step) {
   bot.step = std::move(step);
   using tools::Args;
@@ -351,10 +367,45 @@ void botCommands(std::function<void(bool)> step) {
       bot.tell("bot ");
       return "";
     }
+    if (w == "still") {  // still s: he stands there and cannot die; how many came, how near, how fast
+      const double from = secsNow();
+      int most = 0, ever = horde.ids;
+      float first = -1, near_ = 1e9f, touch = -1;
+      for (int i = 0; i < n * 60; i++) {
+        bot.step(false);
+        hero.hp = 1;
+        progress.infection = 0;
+        most = std::max(most, horde.alive);
+        if (first < 0 && horde.alive) first = i / 60.f;
+        if (const int k = zombies.nearest(hero.p, 200); k >= 0) near_ = std::min(near_, len(zombies.at(k) - hero.p));
+        if (touch < 0 && near_ < 2) touch = i / 60.f;
+      }
+      printf("still at %.0f %.1f %.0f: %d came, %d at once, the first after %.1f s, nearest %.1f m, at him after %.1f s  (%.2f ms)\n", hero.p.x, hero.p.y, hero.p.z, horde.ids - ever, most, first,
+             near_, touch, (secsNow() - from) * 1000 / (n * 60));
+      return fflush(stdout), "";
+    }
+    if (w == "map") {  // what the dead know of the way to him: # a wall, digits: tens of metres to go, ? never reached, Z one of them
+      const ZomNav::Field &f = zomNav.f[zomNav.shown];
+      for (int z = -28; z <= 28; z++) {
+        std::string l;
+        for (int x = -50; x < 50; x++) {
+          const int cx = (int)floorf(hero.p.x) + x, cz = (int)floorf(hero.p.z) + z, i = cx - f.x0, k = cz - f.z0, n = ZomNav::N;
+          const ZomNav::Cell &c = zomNav.cell[(size_t)(((cz % n) + n) % n) * n + ((cx % n) + n) % n];
+          const float d = f.ok && i >= 0 && k >= 0 && i < n && k < n ? f.d[(size_t)k * n + i] : ZomNav::FAR;
+          char q = c.x != cx || c.z != cz ? ' ' : c.wall ? '#' : d >= ZomNav::FAR ? '?' : (char)('0' + std::min(9, (int)(d / 10)));
+          for (const Zom &a : horde.z)
+            if (a.walks() && (int)floorf(a.p.x) == cx && (int)floorf(a.p.z) == cz) q = 'Z';
+          l += !x && !z ? '@' : q;
+        }
+        printf("%s\n", l.c_str());
+      }
+      return fflush(stdout), "";
+    }
     if (w == "career") {
       bot.style = FIGHT;
       for (int i = 0; i < (int)n; i++) {
         const long had = hero.cash;
+        if (i) hero.cash += (long)a.num(2, 500);  // a day's work
         const std::string got = bot.shop();
         const long spent = had - hero.cash;
         for (int k = 0; k < 60 * 30 && (!night.blocked().empty() || hero.dead); k++) bot.step(false);

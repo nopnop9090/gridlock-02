@@ -177,6 +177,14 @@ void Bench::learn() {
     if (!a.bad) warp(x, z, yaw * PI / 180);
     return "";
   });
+  on("place", [](const Args &a) -> Str {  // place x y z: exactly there, or on what is below it; for roofs
+    const vec3 p{(float)a.num(0), (float)a.num(1), (float)a.num(2)};
+    if (a.bad) return "";
+    W.stream(p, {0, 0, 0}, true);
+    player.toFoot({p.x, Player::floorAt(p, p.y + .5f), p.z}, 0);
+    mcam.init = false;
+    return "";
+  });
   on("eye", [this](const Args &a) -> Str {  // eye right up ahead [fov] [right up ahead of what it looks at], from his chest; eye off
     warm = 0;  // the next picture is taken anew
     if (a.str(0) == "off") return closeFov = 0, "";

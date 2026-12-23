@@ -561,7 +561,7 @@ void Horde::think(Zom &a, int i, float dt) {
   const bool near_ = a.prey != ZT_NOBODY && gap < s.reach + (a.kind == ZK_RUNNER ? .5f : a.kind == ZK_SKATER ? .4f : 0) && high < 1.7f * a.scale && high > -1.5f;
   if (near_ && a.cool < 0 && fabsf(wrapPi(toYaw(hull - a.p) - a.yaw)) < 1.1f) {
     const float u = r.f();
-    if (a.prey == ZT_HERO && hero.mode == PM_FOOT && (a.kind == ZK_SHAMBLER || a.kind == ZK_CRAWLER) && u < .38f && holders < 5 && !(a.lost & (ZL_ARM_L | ZL_ARM_R))) {
+    if (a.prey == ZT_HERO && hero.mode == PM_FOOT && (a.kind == ZK_SHAMBLER || a.kind == ZK_CRAWLER) && u < .26f + .14f * night.heat && holders < 5 && !(a.lost & (ZL_ARM_L | ZL_ARM_R))) {
       state(a, ZS_HOLD);
       a.cool = .7f;
       return;
