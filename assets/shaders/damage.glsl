@@ -2,7 +2,7 @@
 // it and looks into the wall itself, by following the view ray through a field of depths. See destruction/damage.h, which fills the two textures.
 uniform sampler2D uDDat; uniform usampler2D uDIdx;
 const int HM=6; const float THICK=.44;
-vec4 hB[HM],hC[HM],hR[HM]; vec2 hO[HM]; int hN=0; float hSoot=0.; vec3 hT,hU; vec2 gW,gU,gS=vec2(1.);      // points at this pixel: normal and radius; depth, reach in glass, soot, kind + seed; the pane; place in the wall. hT, hU: along and up the wall; gW: this pixel in the wall, gU its texture coordinates, gS which way they run
+vec4 hB[HM],hC[HM],hR[HM]; vec2 hO[HM]; int hN=0; float hSoot=0.,hNear=.07; vec3 hT,hU; vec2 gW,gU,gS=vec2(1.);      // points at this pixel: normal and radius; depth, reach in glass, soot, kind + seed; the pane; place in the wall. hT, hU: along and up the wall; gW: this pixel in the wall, gU its texture coordinates, gS which way they run
 void struck(vec3 p,vec3 n,vec2 uv){
   hN=0; hSoot=0.; ivec2 c=ivec2(floor((p.xz-uDmg.xy)*uDmg.z)); if(min(c.x,c.y)<0||max(c.x,c.y)>=128) return; uvec2 q=texelFetch(uDIdx,c,0).rg; if(q.y==0u) return;
   if(abs(n.y)>.7) hT=vec3(1.,0.,0.),hU=vec3(0.,0.,1.); else { hT=normalize(cross(vec3(0.,1.,0.),n)); hU=cross(n,hT); }
@@ -10,7 +10,7 @@ void struck(vec3 p,vec3 n,vec2 uv){
   for(int k=0;k<int(q.y);k++){ int j=int(q.x)+k; uvec2 w=texelFetch(uDIdx,ivec2((j>>1)&127,128+(j>>8)),0).rg; int i=int((j&1)==0?w.x:w.y);
     vec4 A=texelFetch(uDDat,ivec2(0,i),0); vec3 d=p-A.xyz; float l2=dot(d,d); if(l2>A.w*A.w) continue; vec4 B=texelFetch(uDDat,ivec2(1,i),0),C=texelFetch(uDDat,ivec2(2,i),0); float up=dot(n,B.xyz),nd=abs(dot(d,B.xyz));
     if(C.z>0.&&up>-.2){ float r=sqrt(l2)/C.z,a=fract(C.w)*40.; vec2 dl=normalize(gW-vec2(dot(A.xyz,hT),dot(A.xyz,hU))+1e-4); hSoot=max(hSoot,smoothstep(1.,.12,r+.55*(nsl(dl*.31+a,2.)-.5)+.30*(nsl(gW*.21,1.)-.5))); }
-    if(hN<HM&&up>.8&&nd<.07){ hB[hN]=B; hC[hN]=C; hR[hN]=C.y>0.?texelFetch(uDDat,ivec2(3,i),0):vec4(0.); hO[hN]=vec2(dot(A.xyz-p,hT),dot(A.xyz-p,hU)); hN++; } }
+    if(hN<HM&&up>.8&&nd<hNear){ hB[hN]=B; hC[hN]=C; hR[hN]=C.y>0.?texelFetch(uDDat,ivec2(3,i),0):vec4(0.); hO[hN]=vec2(dot(A.xyz-p,hT),dot(A.xyz-p,hU)); hN++; } }
 }
 // How deep the wall is gone at x (metres along and up from this pixel). m: 0 plaster, stone and concrete, 1 bricks, 2 a road.
 float gone(vec2 x,int m){

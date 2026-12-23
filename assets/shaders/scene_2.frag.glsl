@@ -63,6 +63,7 @@
 
 #ifdef P_CUT
   if(hN>0&&id!=12) for(int i=0;i<hN;i++) if(hB[i].w>0.){ float R=hB[i].w,l=length(hO[i])/R; if(l<(R<.1?.8:1.)*(.72+.5*nsl(gW*(.15/max(R,.05))+fract(hC[i].w)*9.,0.))) discard; }
+  if(id==6&&hN>0){ float ck; vec2 le; if(smash(vec2(0.),fg,ck,le)>0.) discard; }      // letters on a pane go with it
   if(id==6){                                       // printed signage
     vec4 t=texture(uAtlas,vec3(fract(uv.x),uv.y,floor(uv.x))); alpha=t.a; if(alpha<.35) discard; alb=desat(t.rgb,.90)*vC.rgb*.90; emi=alb*em; alb*=.80+.3*ns(vP.xz*.4+vP.y*.3); if(par>.5) alpha=1.; if(rough<.68&&dot(vN.xyz,V)<0.){ alb=vec3(.115,.118,.122)*(.7+.6*ns(vP.xz*.9+vP.y*1.7)); emi=vec3(0.); } rough=.55;      // from behind: plain sheet metal; cloth (rough) shows through
   } else if(id==12){                               // foliage: cards cut out by a picture of twigs, lit as one soft crown
