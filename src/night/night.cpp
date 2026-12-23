@@ -382,6 +382,7 @@ void Night::step(float dt) {
       if (!hero.dead) left -= dt;
       const float u = sat(1 - left / total);
       heat = std::min(1.f, .075f * std::min(nights, 9) + .04f + .22f * u + (phase == NP_FRENZY ? .12f : 0));
+      if (fixHeat >= 0) heat = fixHeat;
       // it comes nearer and goes away again, never by the clock
       swell += dt * (.115f + .10f * heat);
       if ((surgeT -= dt) < 0) {

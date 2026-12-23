@@ -60,7 +60,7 @@ struct Night {
   void died();                   // the player has been killed: in zombie time that is the end of it
   void clear();                  // a game is loaded or begun: back to ordinary time at once
   void jump(int p);              // straight to a phase, for tests
-  float fix = -1;                // dread held at a value, for tests
+  float fix = -1, fixHeat = -1;  // dread and heat held at a value, for tests
 
  private:
   Rng r{666};

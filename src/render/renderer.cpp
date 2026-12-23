@@ -31,7 +31,7 @@ int Renderer::defRow(vec3 half, float cy, const vec3 *d) {
 float Renderer::failing(vec3 p) {
   const float d = sat(gEnv.dark);
   if (d <= 0) return 1;
-  const uint32_t h = (uint32_t)((int)floorf(p.x * 2) * 73856093 ^ (int)floorf(p.z * 2) * 19349663) * 2654435761u;
+  const uint32_t h = ((uint32_t)(int)floorf(p.x * 2) * 73856093u ^ (uint32_t)(int)floorf(p.z * 2) * 19349663u) * 2654435761u;
   const float a = (h >> 8 & 1023) / 1023.f, b = (h >> 18 & 1023) / 1023.f, at = .15f + .75f * b;
   if (d < at) return d > at - .12f ? fmodf(gTime * (9 + 7 * a), 1.f) < .5f ? .25f : 1.f : 1.f;
   if (a < .52f) return 0;

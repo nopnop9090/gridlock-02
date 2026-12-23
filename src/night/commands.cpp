@@ -25,8 +25,8 @@ void nightCommands() {
     if (w == "left") return night.left = (float)a.num(1), "";
     if (w == "next") return night.next = (float)a.num(1), "";
     if (w == "nights") return night.nights = (int)a.num(1), night.lived = night.nights > 0, "";
-    if (w == "heat") return night.heat = (float)a.num(1), "";
-    if (w == "dread") return night.fix = (float)a.num(1), "";  // below 0: as it comes
+    if (w == "heat") return night.fixHeat = (float)a.num(1), "";  // below 0: as it comes
+    if (w == "dread") return night.fix = (float)a.num(1), "";
     if (w == "at") return atmosphere.pinned = (float)a.num(1), "";
     if (w == "kill") {  // as if n had fallen in front of him
       for (int i = 0; i < (int)a.num(1, 1); i++) night.killed(i % 7 ? ZK_SHAMBLER : ZK_RUNNER, hero.p + yawDir(hero.yaw + i * .3f) * (4.f + i % 5) + vec3{0, 1, 0}, hero.weapon, i % 3 == 0);
