@@ -375,7 +375,7 @@ void Horde::feelFire(Zom &a, int i, float dt) {
       if (b.walks() && b.burn <= 0 && &b != &a && dot(b.p - a.p, b.p - a.p) < 1.0f && r.chance(.5f)) b.burn = r.r(5, 9);
   if (a.walks() && a.st != ZS_RISE) {
     a.hp -= dt * .24f;
-    if (a.hp <= 0) die(i, a.p + vec3{0, 1, 0}, a.v * .2f, -1, a.by, false);
+    if (a.hp <= 0) die(i, a.p + vec3{0, 1, 0}, a.v * .2f, WP_MOLOTOV, a.by, false);
   }
 }
 

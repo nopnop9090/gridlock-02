@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -137,15 +138,19 @@ struct SaveIn {
   bool next(double &v);
   void set(const char *k, uint64_t &v, int n);
   template <class T>
+  static T into(double q, double lo, double hi) {  // a long has only 32 bits on Windows
+    return (T)std::max(lo, std::min(std::min(hi, (double)std::numeric_limits<T>::max()), q));
+  }
+  template <class T>
   void num(const char *k, T &v, double lo, double hi) {
     double q;
-    if (mine(k) && next(q)) v = (T)std::max(lo, std::min(hi, q));
+    if (mine(k) && next(q)) v = into<T>(q, lo, hi);
   }
   template <class T>
   void row(const char *k, T *v, int n, double lo, double hi) {
     if (!mine(k)) return;
     double q;
-    for (int i = 0; i < n && next(q); i++) v[i] = (T)std::max(lo, std::min(hi, q));
+    for (int i = 0; i < n && next(q); i++) v[i] = into<T>(q, lo, hi);
   }
   void cars(const char *k, std::vector<std::pair<int, unsigned>> &v);
   void names(const char *k, std::vector<std::string> &v);

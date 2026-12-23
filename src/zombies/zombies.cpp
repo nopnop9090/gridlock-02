@@ -134,7 +134,7 @@ void Horde::fade(Zom &a, int i, float dt) {
     const float dy = dt * .11f;
     for (vec3 &q : a.limp.j) q.y -= dy;
     a.p.y -= dy;
-    a.skel = -1;  // the tape needs its joints anew
+    if (tick % 4 == 0) a.skel = -1;  // the tape needs its joints anew, once for each of its pictures: it has not room for more
     if (a.t > stay + 6 || a.wet) drop(i);
   }
 }
@@ -365,7 +365,7 @@ void Zombies::blast(vec3 p, float radius, float power, int by) {
     const int kind = a.kind;
     // armour is no help against this
     a.hat -= dmg, a.vest -= dmg * .8f;
-    if (!h.harm(i, ZP_CHEST, c, dv, dmg, -1, by) && was && a.on && a.walks() && k * power * 75 / ZOMS[kind].mass > .15f && a.st != ZS_DOWN && a.st != ZS_RISE) h.limpen(a, dv * std::min(1.f, 75 / a.s().mass), h.r.dir() * 3.f, false);
+    if (!h.harm(i, ZP_CHEST, c, dv, dmg, WP_GRENADE, by) && was && a.on && a.walks() && k * power * 75 / ZOMS[kind].mass > .15f && a.st != ZS_DOWN && a.st != ZS_RISE) h.limpen(a, dv * std::min(1.f, 75 / a.s().mass), h.r.dir() * 3.f, false);
   }
 }
 
@@ -379,7 +379,7 @@ void Zombies::burn(vec3 p, float radius, float dps, int by) {
     if (a.burn < 3) a.burn = horde.r.r(4.5f, 8);
     if (!a.walks()) continue;
     a.hp -= dps * DT;
-    if (a.hp <= 0) horde.die(i, a.p + vec3{0, 1, 0}, a.v * .2f, -1, by, false);
+    if (a.hp <= 0) horde.die(i, a.p + vec3{0, 1, 0}, a.v * .2f, WP_MOLOTOV, by, false);
   }
 }
 

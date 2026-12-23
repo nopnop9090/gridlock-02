@@ -189,7 +189,7 @@ void main(){
   int id=vId&255; float par=float((vId>>8)&255)/255.; vec3 alb=vC.rgb; float rough=vC.a, metal=0., em=float((vId>>16)&255)/255.*8.*uGain, alpha=1., spec=.04, clear=0., wrap=0.; vec3 emi=alb*em; vec2 uv=vUV; vec3 wet=vec3(0.),film=vec3(0.);
   vec2 f2=max(abs(dFdx(uv)),abs(dFdy(uv)))+1e-6, fp=max(abs(dFdx(vP.xz)),abs(dFdy(vP.xz))); float fw=max(f2.x,f2.y), fg=max(fp.x,fp.y);     // pixel footprint in uv and on the ground
   float close=1.-smoothstep(.008,.05,fw);
-  float dsh=1.,dao=1.; vec3 N0=N; if(uDmg.w>.5){ if(id==6) hNear=.045; struck(vP,N,uv); if(hN>0){ vec3 dx=dFdx(vP),dy=dFdy(vP); vec2 ux=dFdx(uv),uy=dFdy(uv); float det=ux.x*uy.y-uy.x*ux.y; gS=vec2(dot(dx*uy.y-dy*ux.y,hT)*det<0.?-1.:1.,dot(dy*ux.x-dx*uy.x,hU)*det<0.?-1.:1.); } }
+  float dsh=1.,dao=1.; vec3 N0=N; if(uDmg.w>.5){ vec3 dx=dFdx(vP),dy=dFdy(vP); vec2 ux=dFdx(uv),uy=dFdy(uv); if(id==6) hNear=.045; struck(vP,N,uv); if(hN>0){ float det=ux.x*uy.y-uy.x*ux.y; gS=vec2(dot(dx*uy.y-dy*ux.y,hT)*det<0.?-1.:1.,dot(dy*ux.x-dx*uy.x,hU)*det<0.?-1.:1.); } }
 
 #ifdef P_WALL
   bool lid=(id==29||id==28)&&abs(N.y)>.7,fac=id==29&&!lid,cur=id==28&&!lid,brick=id==1,stone=id==14; float open=0.,pane=0.,sh=-1.; vec3 glass=vec3(0.);

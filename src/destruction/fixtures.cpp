@@ -7,6 +7,7 @@
 #include "../audio/synth.h"
 #include "../core/keys.h"
 #include "../game/snapshot.h"
+#include "../night/night.h"
 #include "../people/life_crowd.h"
 #include "../physics/debris.h"
 #include "../physics/impulses.h"
@@ -291,7 +292,9 @@ void Fixtures::tileOut(const Tile &t) {
     Loss &q = loss[k];
     if (q.prop >= t.prop0 && q.prop < t.prop0 + t.nprop) {
       q.prop = -1;
-      if (q.gone) {  // the tile will come back whole anyway
+      const float since = std::max(q.last, std::max(q.down < 1e8f ? q.down : -1e9f, std::max(q.dark < 1e8f ? q.dark : -1e9f, q.bare < 1e8f ? q.bare : -1e9f)));
+      const bool old = !night.on() && q.fire < 0 && gTime - since > 240;  // in ordinary time somebody mends what lies far behind him, as with the holes
+      if (q.gone || old) {  // the tile will come back whole anyway
         if (q.sol >= 0) W.dropSolid(q.sol);
         loss.erase(loss.begin() + (long)k);
         continue;
