@@ -53,7 +53,7 @@ cmake --preset linux && cmake --build --preset linux
 
 ## macOS
 
-Apple’s Command Line Tools (`xcode-select --install`) and CMake:
+There is no ready-built version, and nobody has tried this build yet. To compile it yourself you need Apple’s Command Line Tools (`xcode-select --install`) and CMake:
 
 ```sh
 cmake --preset macos && cmake --build --preset macos
