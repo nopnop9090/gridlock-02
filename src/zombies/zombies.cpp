@@ -31,10 +31,11 @@ struct Watch {  // a running mean of what something costs, in milliseconds
   float &ms;
   Clock::time_point t = Clock::now();
   float *top;
-  explicit Watch(float &m, float *most = nullptr) : ms(m), top(most) {}
+  float k;
+  explicit Watch(float &m, float *most = nullptr, float k_ = .02f) : ms(m), top(most), k(k_) {}
   ~Watch() {
     const float d = std::chrono::duration<float, std::milli>(Clock::now() - t).count();
-    ms += (d - ms) * .02f;
+    ms += (d - ms) * k;
     if (top) *top = std::max(*top * .998f, d);
   }
 };
@@ -414,7 +415,7 @@ void Zombies::noise(vec3 p, float loud) {
 static float turnTo(float a, float b, float k) { return a + wrapPi(b - a) * k; }
 
 void Zombies::draw(MB &, const Snap &s, const View &v) {
-  Watch w(horde.ms[1]);
+  Watch w(horde.ms[1], nullptr, .3f);
   const ZomTape::Frame *fa, *fb;
   float k;
   if (!zomTape.find(s.t, fa, fb, k)) return;
@@ -468,7 +469,14 @@ void Zombies::draw(MB &, const Snap &s, const View &v) {
     l.char_ = mix(a->char_, b.char_);
     l.ash = mix(a->ash, b.ash);
     l.glow = mix(a->glow, b.glow) * 2;
+    R.thin = 0;
+    if (v.live && d < 7) {  // between the camera and the player: let him be seen through it
+      const vec3 k = v.keep - v.eye, m = sk.j[J_CHEST] - v.eye;
+      const float K = std::max(.1f, len(k)), at_ = dot(m, k) / K, off = len(m - k * (at_ / K));
+      R.thin = at_ > K - .35f ? 0 : (int)(3.99f * smooth(.95f * b.scale, .55f * b.scale, off) * smooth(K - .35f, K - .8f, at_));
+    }
     zomBodies.put(dress, sk, q.move == ZM_LIMP ? sk.j[J_PELVIS] : p, b.scale, l);
+    R.thin = 0;
     if (b.move != ZM_RISE && b.ash < 128) fx.feet(sk, d);
     if (l.glow > .1f && !(b.lost & ZL_HEAD) && d > 7) {  // from farther off, two points
       const vec3 h = sk.j[J_HEAD], g = norm(sk.j[J_LOOK] - h);
@@ -607,6 +615,28 @@ static std::string scripted(const tools::Args &a) {
     h.hand = true;
     return "";
   }
+  if (what == "hunt") {  // zombies hunt <heat>: they come by themselves, as far as the night lets them
+    night.phase = NP_HUNT;
+    night.t = 45;
+    night.heat = (float)a.num(1);
+    return "";
+  }
+  if (what == "aim") {  // zombies aim <n>: does a shot at a part of the nearest n hit that part, or at least that one?
+    std::string bad;
+    int left = (int)a.num(1, 1);
+    for (int i = 0; i < Horde::ALL && left > 0; i++) {
+      if (!h.z[i].walks()) continue;
+      left--;
+      const Skel k = h.skelOf(h.z[i]);
+      static const int J[] = {J_HEAD, J_CHEST};
+      for (int q = 0; q < 2; q++) {
+        const vec3 o = k.j[J[q]] + r.dir() * 3.f, d = norm(k.j[J[q]] - o);
+        const ZomHit x = zombies.ray(o, d, 10);
+        if (x.i < 0 || (x.i == i && x.t > 3.2f) || !(len(x.p - o) <= 3.2f)) bad += fmt(" %d:%d>%d %.2f", i, q, x.i, x.t);
+      }
+    }
+    return bad.empty() ? "" : "shots went past:" + bad;
+  }
   if (what == "come") {  // the way they would at night
     int k = kindOf(a.str(1));
     for (int n = (int)a.num(2), t = 0; n > 0 && t < 4000; t++) {
@@ -644,7 +674,7 @@ void Zombies::init() {
   zomNav.reset();
   clear();
   // zombies <kind|mix> <n> [dist] | clear | crumble | freeze 0/1 | alone 0/1 (nobody else interests them) | gore 0..2 | gas | burn | blast [dist radius power]
-  // zombies hit <head|chest|arml|armr|legl|legr> <damage> [n] | parade <body> <n> [dist gap] | come <kind|mix> <n> | rise <kind> <dist> <how>
+  // zombies hit <head|chest|arml|armr|legl|legr> <damage> [n] | parade <body> <n> [dist gap] | come <kind|mix> <n> | rise <kind> <dist> <how> | hunt <heat> | aim <n>
   tools::command("zombies", scripted);
   tools::report("zombies", [] { return fmt("%d", horde.alive); });
   tools::report("corpses", [] {
