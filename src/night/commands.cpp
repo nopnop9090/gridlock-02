@@ -45,6 +45,7 @@ void nightCommands() {
     progress.infection = sat((float)a.num(0));
     return "";
   });
+  tools::command("hurt", [](const Args &a) -> Str { return hero.hurt((float)a.num(0, 1)), ""; });
   tools::command("medkits", [](const Args &a) -> Str {
     progress.medkits = std::max(0, std::min(+Progress::MEDKITS, (int)a.num(0)));
     return "";

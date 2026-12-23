@@ -1,7 +1,7 @@
 # One zombie time from the key to the morning, and one that is lost: gridlock --script tests/scripts/night.txt --out out/night --mute
 wait 60
 play
-set pace 10
+set pace 25
 wait 10
 set cash 6000
 warp 485 219.4 -90
@@ -71,10 +71,10 @@ state
 night begin
 wait 900
 night kill 5
-set health 0
+hurt 5
 wait 30
 state
-wait 700
+wait 330
 run 4
 shot 09_lost
 state

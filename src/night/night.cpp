@@ -215,6 +215,7 @@ void Night::end(NightWhy why) {
   if (lost) {  // normal time is back when he opens his eyes
     progress.lost++;
     worn = true;
+    gDash.big.clear();
     zombies.clear();
     wreckage.mend();
     go(NP_DAY);
