@@ -73,7 +73,7 @@ Keys count by where they are, not by what is printed on them: the names here are
 | V | Look back |
 | B | Music on / off; on wheels with a radio: next station |
 | Y (hold) | Start zombie time |
-| F11 (macOS: Cmd F) | Full screen |
+| F11 or Alt+Enter (macOS: Cmd F) | Full screen |
 
 | On foot | Action |
 | --- | --- |
