@@ -192,10 +192,10 @@ wait 34
 expect mag 5
 expect reserve 27
 key LMB tap
-wait 60                # the pump has to be worked before he can push another in
-expect reloading -1
-expect mag 4
-key R tap
+wait 10
+key R tap              # too early: it waits for the pump
+wait 60
+expect reloading > 0
 wait 180
 expect reloading -1
 expect mag 7
@@ -317,6 +317,14 @@ wait 60
 expect molotovs 6      # the one he last threw by hand
 expect grenades 8
 expect name pistol
+key LMB tap
+wait 30
+key R tap
+wait 5
+key COMMA tap          # in the middle of a reload too
+wait 60
+expect molotovs 5
+expect reloading -1
 key RMB up
 wait 400
 

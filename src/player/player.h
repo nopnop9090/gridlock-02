@@ -150,6 +150,7 @@ struct Player {
   int cues = 0;
   int held() const { return quick ? tossArm : hero.weapon; }  // what is in his hand right now
   float tapT = 0;
+  bool wantLoad = false;
   bool spent = false;                  // an empty case is still in the chamber
   void disarm();                       // hands off everything: he has something else to do
   bool choose(int w);

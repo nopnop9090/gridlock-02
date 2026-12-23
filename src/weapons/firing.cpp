@@ -62,6 +62,7 @@ float Player::slow() const {
 
 void Player::disarm() {
   reloadT = tossT = -1;
+  wantLoad = false;
   cock = busy = spinV = scope = 0;
   quick = blade = glassed = false;
   lockNpc = lockCar = lockZom = -1;
@@ -73,6 +74,7 @@ bool Player::choose(int w) {
   lastArm = hero.weapon;
   hero.weapon = w;
   reloadT = -1;
+  wantLoad = false;
   drawT = isLong(w) ? .38f : .24f;
   sinceShot = 9;
   spinV = heatV = bloom = 0;
@@ -100,7 +102,8 @@ void Player::pickArm(const Input &in) {
 void Player::reload() {
   const int w = hero.weapon;
   if (reloadT >= 0 || !WEAPON[w].mag || hero.mag[w] >= arsenal.magSize(w) || hero.ammo[w] <= 0) return;
-  if (WEAPON[w].load == WL_SINGLE && sinceShot < arsenal.rate(w)) return;  // first the empty one out
+  wantLoad = WEAPON[w].load == WL_SINGLE && sinceShot < arsenal.rate(w);  // first the empty one out; it has been asked for, so it follows
+  if (wantLoad) return;
   reloadT = 0;
   reloadD = arsenal.reloadTime(w);
   cues = 0;
@@ -194,7 +197,7 @@ void Player::throwing(const Input &in, float dt, bool free) {
   }
   const bool own = isThrown(hero.weapon);
   if (cock <= 0) {
-    if (!free || hero.dead || reloadT >= 0) return;
+    if (!free || hero.dead || (reloadT >= 0 && !in.hit[K_THROW])) return;  // the other key does not wait for a magazine
     bool go_ = own && drawT <= 0 && (in.hit[K_KICK] || in.hit[K_FIRE]) && hero.ammo[hero.weapon] > 0;
     if (go_) quick = false, tossArm = hero.weapon;
     if (!go_ && in.hit[K_THROW]) {
@@ -496,7 +499,7 @@ void Player::arms(const Input &in, float dt) {
   if (!isAimed(w) && !quick && aiming && lockNpc < 0 && lockZom < 0 && !mouse && !q && cock <= 0 && tossT < 0) aiming = false;
 
   throwing(in, dt, free);
-  if (in.hit[K_RESET]) reload();
+  if (in.hit[K_RESET] || (wantLoad && sinceShot >= arsenal.rate(w))) wantLoad = false, reload();
   if (w == WP_CHAINSAW) saw(dt, sawing && reloadT < 0 && drawT <= 0 && !quick);
   if (w == WP_MINIGUN) {  // it has to run first
     const bool turn_ = free && reloadT < 0 && (pull || in.down[K_AIM]) && hero.mag[w] > 0;
