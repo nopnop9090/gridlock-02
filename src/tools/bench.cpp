@@ -131,6 +131,19 @@ void Bench::learn() {
     printf("time %s: %.3f ms a step, %.1f ms a picture\n", a.str(1, "").c_str(), (t1 - t0) / n * 1000, (sys::now() - t1) / n * 1000);
     return "";
   });
+  on("spikes", [this](const Args &a) -> Str {  // spikes n: n steps without pictures one by one: the middle one, one in a hundred, the longest
+    std::vector<double> ms;
+    for (int i = 0; i < (int)a.num(0); i++) {
+      const double t0 = sys::now();
+      step(false);
+      ms.push_back((sys::now() - t0) * 1000);
+    }
+    if (ms.empty()) return "how many?";
+    std::vector<double> o = ms;
+    std::sort(o.begin(), o.end());
+    printf("spikes: %.2f ms, one in a hundred over %.2f, the longest %.2f (step %d)\n", o[o.size() / 2], o[o.size() * 99 / 100], o.back(), (int)(std::max_element(ms.begin(), ms.end()) - ms.begin()));
+    return "";
+  });
   on("key", [this](const Args &a) -> Str {
     const int s = source(a.str(0));
     const Str how = a.str(1, "tap");

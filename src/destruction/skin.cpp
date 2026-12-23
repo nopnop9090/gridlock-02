@@ -201,8 +201,13 @@ void Skin::panes(vec3 p, float r, std::vector<Pane> &out) const {
         const vec3 P = cross(n, q.f);
         const float det = dot(q.e, P);
         if (fabsf(det) < 1e-9f) continue;
-        for (float y = -e; y <= e; y += .7f)
-          for (float x = -e; x <= e; x += .5f) {
+        // only as far as this triangle goes, on the same raster
+        const vec3 c0 = q.a - f, c1 = c0 + q.e, c2 = c0 + q.f;
+        const float u0 = dot(c0, T), u1 = dot(c1, T), u2 = dot(c2, T);
+        auto from = [&](float lo, float step) { return lo <= -e ? -e : -e + ceilf((lo + e) / step) * step; };
+        const float yTo = std::min(e, std::max({c0.y, c1.y, c2.y})), xTo = std::min(e, std::max({u0, u1, u2})), x0_ = from(std::min({u0, u1, u2}), .5f);
+        for (float y = from(std::min({c0.y, c1.y, c2.y}), .7f); y <= yTo; y += .7f)
+          for (float x = x0_; x <= xTo; x += .5f) {
             const vec3 v = f + T * x + vec3{0, y, 0} - q.a;
             const float s = dot(v, P) / det, t = dot(n, cross(v, q.e)) / det;
             Pane o;
