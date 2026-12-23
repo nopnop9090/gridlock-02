@@ -19,7 +19,7 @@ Before it gets dark, visit the **depots** (orange gun on the map) for weapons, a
 
 ## Windows
 
-**Ready built:** open the [Actions tab](../../actions/workflows/build.yml), pick the newest green run and download the artifact `gridlock-windows` (you have to be signed in to GitHub). Unpack it and start the `gridlock.exe` inside. It needs nothing else beside it, only a graphics driver with OpenGL 4.1.
+**Ready built:** download [gridlock-windows.zip](../../releases/latest/download/gridlock-windows.zip), unpack it and start the `gridlock.exe` inside. It needs nothing else beside it, only a graphics driver with OpenGL 4.1. The program is not signed, so Windows may warn before the first start: *More info*, then *Run anyway*. All versions are on the [releases page](../../releases).
 
 **Visual Studio 2022:** install it with “Desktop development with C++” (CMake comes along), then in a *Developer PowerShell*:
 
@@ -42,7 +42,9 @@ Building needs CMake 3.21 or newer and a C++17 compiler on every system. The fir
 
 ## Linux
 
-A compiler, Ninja and the development files of X11 or Wayland, OpenGL, and ALSA or PulseAudio (the package list for Ubuntu is in [`build.yml`](.github/workflows/build.yml)):
+**Ready built:** [gridlock-linux.tar.gz](../../releases/latest/download/gridlock-linux.tar.gz), built on Ubuntu 24.04 for x86-64. Unpack it and start `./gridlock`.
+
+**From source:** a compiler, Ninja and the development files of X11 or Wayland, OpenGL, and ALSA or PulseAudio (the package list for Ubuntu is in [`build.yml`](.github/workflows/build.yml)):
 
 ```sh
 cmake --preset linux && cmake --build --preset linux
