@@ -46,6 +46,7 @@ struct Prop {
   float yaw;
   bool broken = false;
   float brokenAt = 0;
+  float glassAt = 1e9f, darkAt = 1e9f, shakeAt = -99;  // since when its glass is gone, its lamp is out, and when something shook it. See destruction/fixtures.h
   int sol0 = 0, nsol = 0, rail0 = 0, nrail = 0;
 };
 

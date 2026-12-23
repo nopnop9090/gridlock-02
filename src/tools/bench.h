@@ -20,6 +20,8 @@ struct Bench {
   float closeFov = 0;  // the command eye
   int warm = 0;        // pictures in a row up to now; brightness needs some to settle
   std::vector<float> tape;
+  bool tripod = false;  // the camera stands where the script put it
+  vec3 tripodEye, tripodAt;
   static constexpr float STEP = 1 / 60.f;
   static constexpr int SETTLE = 4;  // the far shadows take turns
 

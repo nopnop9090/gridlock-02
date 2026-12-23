@@ -96,7 +96,12 @@ float Ears::reach(int s) {
     case SX_SWING:
       return 5;
     case SX_BLOWOUT:
+    case SX_BREAK_BRICK:
+    case SX_BREAK_STONE:
+    case SX_BREAK_WOOD:
       return 20;
+    case SX_TIMBER:
+      return 28;
     case SX_CHATTER:
       return 7;
     case SX_PHONE:

@@ -5,6 +5,7 @@ set(GRIDLOCK_SHADERS
   LEAF_GLSL:leaf.glsl
   FS_SCENE_1:scene_1.frag.glsl
   FS_SCENE_2:scene_2.frag.glsl
+  FS_DAMAGE:damage.glsl
   FS_DEPTH:depth.frag.glsl
   VS_FULL:full.vert.glsl
   FS_SKY:sky.frag.glsl

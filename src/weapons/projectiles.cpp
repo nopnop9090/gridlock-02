@@ -37,7 +37,7 @@ Struck strike(vec3 o, vec3 d, float range, int by, int self, const int *pass, in
   int sol = -1, c = -1;
   float t = W.sight(o, d, range, true);
   const float land = t;
-  t = std::min(t, W.ray(o, d, t, true, &sol));
+  t = std::min(t, W.ray(o, d, std::min(range, t + .02f), true, &sol));  // a little further, or it would not meet again what sight() has met
   h.land = land < range - .02f || sol >= 0;
   h.sol = sol;
   auto gone = [&](int who) {

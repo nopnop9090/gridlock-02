@@ -80,6 +80,13 @@ enum Sfx {
   SX_CHATTER,
   SX_SHUTTER,
   SX_PHONE,
+  // destruction/ (audio/breakage.cpp)
+  SX_BREAK_BRICK,
+  SX_BREAK_STONE,
+  SX_BREAK_WOOD,
+  SX_BREAK_METAL,
+  SX_TIMBER,
+  SX_LEAK,
   // weapons/, rendered in audio/weapon_sounds.cpp. The ones up to SX_NAIL are shots: they carry far and echo between the houses
   SX_MAGNUM,
   SX_SHOTGUN,

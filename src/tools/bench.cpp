@@ -64,6 +64,7 @@ void Bench::step(bool draw) {
     view.fov = closeFov;
   }
   warm = draw ? warm + 1 : 0;
+  if (tripod) view.eye = tripodEye, view.at = tripodAt, view.fov = .9f, view.live = false;
   if (draw) game.draw(view, STEP, fbo, opt.w, opt.h, 1);
 }
 
@@ -118,6 +119,16 @@ void Bench::learn() {
   });
   on("wait", [this](const Args &a) { return steps(a.num(0), false); });
   on("run", [this](const Args &a) { return steps(a.num(0), true); });
+  on("time", [this](const Args &a) -> Str {  // time n [label]: n steps without and n with a picture, and what they took
+    const double n = std::max(1., a.num(0)), t0 = sys::now();
+    steps(n, false);
+    glFinish();
+    const double t1 = sys::now();
+    steps(n, true);
+    glFinish();
+    printf("time %s: %.3f ms a step, %.1f ms a picture\n", a.str(1, "").c_str(), (t1 - t0) / n * 1000, (sys::now() - t1) / n * 1000);
+    return "";
+  });
   on("key", [this](const Args &a) -> Str {
     const int s = source(a.str(0));
     const Str how = a.str(1, "tap");
@@ -140,6 +151,11 @@ void Bench::learn() {
   });
   on("hour", [](const Args &a) -> Str {
     gEnv.hour = fmodf((float)a.num(0) + 48, 24.f);
+    return "";
+  });
+  on("tripod", [this](const Args &a) -> Str {  // tripod x y z  atx aty atz: a camera that stands; tripod alone takes it away
+    tripod = a.size() > 0;
+    if (tripod) tripodEye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)}, tripodAt = {(float)a.num(3), (float)a.num(4), (float)a.num(5)};
     return "";
   });
   on("rain", [](const Args &a) -> Str {

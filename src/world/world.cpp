@@ -33,6 +33,8 @@
 #include "world/kit.h"
 #include "vehicles/bike_art.h"
 #include "places/beacons.h"
+#include "destruction/fixtures.h"
+#include "destruction/works.h"
 
 int Slots::take(int n) {
   if (n <= 0) return 0;
@@ -186,6 +188,31 @@ bool World::clear(vec3 a, vec3 b) const {
   return L < .01f || ray(a, e / L, L) >= L - .02f;
 }
 
+// ---- solids that come and go ------------------------------------------------
+int World::addSolid(const Solid &s) {
+  const int i = sSol.take(1);
+  if (sSol.top > (int)sol.size()) sol.resize(sSol.top);
+  mark.resize(sol.size(), 0);
+  sol[i] = s;
+  const vec2 r = s.reach();
+  for (int b = cz(s.cz - r.y - PAD); b <= cz(s.cz + r.y + PAD); b++)
+    for (int a = cx(s.cx - r.x - PAD); a <= cx(s.cx + r.x + PAD); a++) cell[b * GX + a].push_back(i);
+  return i;
+}
+
+void World::dropSolid(int i) {
+  Solid &s = sol[i];
+  const vec2 r = s.reach();
+  for (int b = cz(s.cz - r.y - PAD); b <= cz(s.cz + r.y + PAD); b++)
+    for (int a = cx(s.cx - r.x - PAD); a <= cx(s.cx + r.x + PAD); a++) {
+      auto &c = cell[b * GX + a];
+      c.erase(std::remove(c.begin(), c.end(), i), c.end());
+    }
+  s.y0 = 1e6f;
+  s.ya = s.yb = -1e6f;
+  sSol.give(i, 1);
+}
+
 // ---- props ------------------------------------------------------------------
 // Takes a broken prop out of the world; whoever knocked it down spawns the flying piece.
 void World::breakProp(int i) {
@@ -200,6 +227,22 @@ void World::breakProp(int i) {
   }
   for (int k = 0; k < q.nrail; k++)
     for (auto &p : rails[q.rail0 + k].p) p.y = -1e6f;
+  fixtures.fallen(i);
+}
+
+void World::mendProp(int i) {
+  Prop &q = props[i];
+  q.glassAt = q.darkAt = 1e9f;
+  if (!q.broken) return;
+  q.broken = false;
+  std::vector<Solid> so;
+  std::vector<Rail> ra;
+  place(proto[q.kind], q, so, ra, nullptr);
+  for (int k = 0; k < q.nsol && k < (int)so.size(); k++) {
+    sol[q.sol0 + k] = so[k];
+    sol[q.sol0 + k].prop = i;
+  }
+  for (int k = 0; k < q.nrail && k < (int)ra.size(); k++) ra[k].finish(), rails[q.rail0 + k].p = ra[k].p;
 }
 
 void World::place(const Kit &k, const Prop &q, std::vector<Solid> &so, std::vector<Rail> &ra,
@@ -347,6 +390,8 @@ void World::prepare(Tile &t) const {
   Kit *k = assemble(t);
   t.cm = cook(k->mesh, 16);
   t.cg = cook(k->glass, 32);
+  t.skin.reset(new Skin);
+  t.skin->build(k->mesh, k->glass, t.x0, t.z0, t.x1, t.z1);
   k->mesh = Mesh();
   k->glass = Mesh();
   t.kit = k;
@@ -397,6 +442,7 @@ void World::commit(Tile &t) {
   t.state = Tile::LIVE;
   t.going = false;
   t.swap = -9;
+  fixtures.tileIn(t);
   live++;
   relist();
   version++;
@@ -415,6 +461,7 @@ void World::eachCellOf(const Rail &r, std::vector<std::vector<int>> &g, F &&f) {
 }
 
 void World::drop(Tile &t) {
+  fixtures.tileOut(t);
   for (int i = t.sol0; i < t.sol0 + t.nsol; i++) {
     Solid &s = sol[i];
     vec2 r = s.reach();
@@ -435,6 +482,7 @@ void World::drop(Tile &t) {
   t.nsol = t.nrail = t.nprop = 0;
   t.mesh.free();
   t.glass.free();
+  t.skin.reset();
   t.emit.clear();
   t.lights.clear();
   t.state = Tile::EMPTY;
@@ -490,6 +538,7 @@ void World::init(const std::function<void(float)> &show) {  // show: told now an
   LawSigns::paint();
   paintBikes();
   paintPlaces();
+  Works::paint();
   gAtlas.finish();
   show(.56f);
   cell.resize(GX * GZ);
@@ -602,8 +651,10 @@ void World::draw(vec3 eye, vec3 fwd) {
       if (L > 210 || (PROPS[q.kind].h < 1.6f && L > 110) || (dot(d, fwd) < -30)) continue;
       mat4 X = mAt(q.p, q.yaw);
       if (propMesh[q.kind].n) R.inst(&propMesh[q.kind], X);
-      if (propGlass[q.kind].n) R.inst(&propGlass[q.kind], X);
-      if (q.kind == PR_LAMP && gEnv.lamps()) R.lamp(xform(X, {2.32f, 7.7f, 0}));
+      if (propGlass[q.kind].n && gTime < q.glassAt) R.inst(&propGlass[q.kind], X);
+      const float shook = gTime - q.shakeAt;
+      if (q.kind == PR_LAMP && gEnv.lamps() && gTime < q.darkAt && !(shook > 0 && shook < 3 && fmodf(sinf(floorf(gTime * 17) * 12.9f + q.p.x) * 43.7f + 99, 1.f) < .55f - shook * .15f))
+        R.lamp(xform(X, {2.32f, 7.7f, 0}));
     }
   }
   if (gEnv.lamps())

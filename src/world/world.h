@@ -20,6 +20,7 @@
 #include "world/solids.h"
 #include "world/props.h"
 #include "world/kit.h"
+#include "destruction/skin.h"
 
 // ---- the loaded city --------------------------------------------------------
 enum TileKind { TK_BLOCK, TK_SHORE, TK_EAST, TK_PARK, TK_EDGE_N, TK_EDGE_S, TK_BRIDGE, TK_JERSEY, TK_WATER };
@@ -33,6 +34,7 @@ struct Tile {
   std::atomic<int> state{EMPTY};  // a, b: which block, street or cell of its kind
   GpuMesh mesh, glass, far;
   Kit *kit = nullptr;
+  std::unique_ptr<Skin> skin;  // what can be seen of it near the ground, for bullets and blasts
   Cooked cm, cg;
   int sol0 = 0, nsol = 0, rail0 = 0, nrail = 0, prop0 = 0, nprop = 0;
   std::vector<Emitter> emit;
@@ -109,7 +111,12 @@ struct World {
   float sight(vec3 o, vec3 d, float maxT, bool all = false) const;
   bool clear(vec3 a, vec3 b) const;
 
+  // ---- solids that come and go while the game runs: barricades, a fallen tree ----
+  int addSolid(const Solid &s);  // returns its index, valid until dropSolid
+  void dropSolid(int i);
+
   // ---- props ----
+  void mendProp(int i);  // stands again as if nothing had happened
   void breakProp(int i);
   static void place(const Kit &k, const Prop &q, std::vector<Solid> &so, std::vector<Rail> &ra,
                     std::vector<Emitter> *em);

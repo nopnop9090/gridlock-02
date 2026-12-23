@@ -117,6 +117,8 @@ struct Fx {
     float t;
   };
   std::vector<Spout> spout;
+  float scrubbed = -1e9f;                                 // when the road was last cleaned of soot
+  void scrub() { scrubbed = gTime, spout.clear(); }
   void mark(vec3 a, vec3 b, float w, float k, int surf, float disc);
   void skid(vec3 a, vec3 b, float w, float k, int surf = SF_ASPHALT) {
     mark(a, b, w, k, surf, 0);

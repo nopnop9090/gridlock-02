@@ -1,0 +1,99 @@
+# Everything that breaks, and that it is whole again afterwards: gridlock --script tests/scripts/destruction.txt --out out/destruction --mute
+wait 30
+play
+hour 14
+warp 34 -3 -90
+wait 5
+state
+# bullets, then two blasts at a brick wall, one on the road
+hit 41.5 1.7 0 0 0 -1 1
+hit 41.8 1.8 0 0 0 -1 1
+blast 40 1.6 -10.6 5 1.8
+blast 20 .5 0 5 1
+wait 700
+tripod 43 1.9 -6.5 40 1.6 -11.5
+wait 1
+shot wall
+hour 22.5
+wait 10
+shot wall_night
+hour 14
+tripod 22.6 1.7 1.5 20 0 0
+wait 1
+shot road
+# a tree and a bus shelter
+warp -90 10 0
+wait 5
+hit -79 1.2 20 0 0 -1 9
+hit -79 1.2 20 0 0 -1 9
+wait 460
+tripod -84 1.6 10.5 -79 .6 14
+wait 1
+shot tree
+warp -90 50 0
+hit -84 1.4 56.5 1 0 0 8
+hit -84 1.4 56.5 1 0 0 9
+wait 120
+tripod -84 1.9 53.5 -78 1.3 56.9
+wait 1
+shot shelter
+# parts that hold each other up
+warp 295 76 0
+build barricade 306 76 90
+build sandbags 310 76 90
+build crates 306 79
+tripod 301 1.9 73.6 307 .8 76.6
+wait 40
+shot barricade_before
+hit 303 .4 75.5 1 0 0 4
+hit 303 .63 75.9 1 0 0 4
+hit 303 .86 76.3 1 0 0 4
+wait 100
+shot barricade_hit
+blast 305 .8 77 4 1
+wait 150
+shot barricade_after
+warp 330 76 0
+build tower 341 76
+hit 338 1 74.9 1 0 0 15
+hit 338 1 77.1 1 0 0 15
+wait 240
+warp 370 76 0
+build barrels 384 76
+build propane 387.5 77
+tripod 373 2.2 74 386 1.2 75.6
+hit 380 .5 76 1 0 0 1
+wait 420
+shot barrels
+state
+# all as it was. Away and back: broken things stay broken until mended, and mended ones stand
+warp 1000 300 0
+warp -90 50 0
+tripod -84 1.9 53.5 -78 1.3 56.9
+wait 1
+shot shelter_still_down
+mend
+wait 220
+shot shelter_rising
+wait 1200
+shot shelter_mended
+warp 34 -3 -90
+tripod 43 1.9 -6.5 40 1.6 -11.5
+wait 10
+shot wall_mended
+# the army is in town
+warp 0 200 0
+set siege 1
+hour 22.8
+warp 28 76 0
+wait 30
+warp 88 145 0
+tripod 95 2.2 156.5 104 .9 152
+wait 1
+shot siege
+state
+set siege 0
+mend
+wait 2500
+state
+quit
