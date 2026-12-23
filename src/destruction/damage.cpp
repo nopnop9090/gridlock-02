@@ -241,8 +241,15 @@ void DamageField::upload(vec3 eye, float t) {
   ix.assign((size_t)CELLS * (CELLS + ROWS) * 2, 0);
   uint32_t at = 0;
   const uint32_t room = CELLS * ROWS * 2;
+  // soot of big blasts reaches many cells: when the list gets too long every cell gives up its least important ones, not the last rows all of theirs
+  int most = PER;
+  for (uint32_t all = room + 1; all > room; most--) {
+    all = 0;
+    for (uint8_t q : n) all += (uint32_t)std::min<int>(q, most);
+    if (all <= room) break;
+  }
   for (int c = 0; c < CELLS * CELLS; c++) {
-    const int m = std::min<int>(n[c], (int)(room - at));
+    const int m = std::min<int>(std::min<int>(n[c], most), (int)(room - at));
     ix[(size_t)c * 2] = (uint16_t)at;
     ix[(size_t)c * 2 + 1] = (uint16_t)m;
     for (int k = 0; k < m; k++) ix[(size_t)CELLS * CELLS * 2 + at++] = cell[(size_t)c * PER + k];
