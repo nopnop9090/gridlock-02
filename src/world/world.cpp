@@ -35,6 +35,7 @@
 #include "places/beacons.h"
 #include "destruction/fixtures.h"
 #include "destruction/works.h"
+#include "night/atmosphere.h"
 
 int Slots::take(int n) {
   if (n <= 0) return 0;
@@ -539,6 +540,7 @@ void World::init(const std::function<void(float)> &show) {  // show: told now an
   paintBikes();
   paintPlaces();
   Works::paint();
+  paintNight();
   gAtlas.finish();
   show(.56f);
   cell.resize(GX * GZ);

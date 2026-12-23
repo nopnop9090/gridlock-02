@@ -23,6 +23,7 @@ struct Bench {
     vec3 eye, at;
     float fov = .9f;
   } fixed;             // a camera that stands still, instead of the game's own
+  float pace = 1;
   int warm = 0;        // pictures in a row up to now; brightness needs some to settle
   std::vector<float> tape;
   bool tripod = false;  // the camera stands where the script put it

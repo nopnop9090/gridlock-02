@@ -1,4 +1,8 @@
 // GRIDLOCK '02 - menus, options, title and credits
+#include "night/night.h"
+#include "night/night_hud.h"
+#include "night/progress.h"
+#include "night/shop_pages.h"
 #include "ui/front.h"
 
 #include <algorithm>
@@ -131,12 +135,25 @@ void Front::option(int i, int d) {
     case 5:
       sky = (sky + d + 4) % 4;
       break;
+    case 6:
+      night.every = (night.every + d + Night::EVERY_N) % Night::EVERY_N;
+      night.rearm();
+      break;
+    case 7:
+      night.length = (night.length + d + Night::LENGTH_N) % Night::LENGTH_N;
+      break;
+    case 8:
+      night.gore = (night.gore + d + Night::GORE_N) % Night::GORE_N;
+      break;
   }
 }
 
 std::string Front::optValue(int i) const {
   static const char *D[] = {"DAWN", "MORNING", "NOON", "AFTERNOON", "GOLDEN HOUR", "NIGHT", "MIDNIGHT"}, *S[] = {"AS IT COMES", "CLEAR", "RAIN", "FOG"},
-                    *G[] = {"SLOW", "EASY", "NORMAL", "QUICK", "FAST"};
+                    *G[] = {"SLOW", "EASY", "NORMAL", "QUICK", "FAST"}, *B[] = {"DUST AND ASH", "SOME", "ALL OF IT"};
+  if (i == 6) return Night::EVERY[night.every] ? fmt("EVERY %d MIN", Night::EVERY[night.every]) : "BY HAND ONLY";
+  if (i == 7) return fmt("%d MIN", Night::LENGTH[night.length]);
+  if (i == 8) return B[night.gore];
   return i == 0   ? snd.music ? "ON" : "OFF"
          : i == 1 ? shake ? "ON" : "OFF"
          : i == 2 ? invert ? "ON" : "OFF"
@@ -148,7 +165,7 @@ std::string Front::optValue(int i) const {
 // ---- handling. Returns what the game should do ------------------------------
 std::vector<std::pair<const char *, int>> Front::items() const {
   if (!title)
-    return {{"RESUME", 0}, {"MAP", 1},     {"CONTROLS", 2},
+    return {{"RESUME", 0}, {"MAP", 1}, {night.on() ? "IT IS NIGHT NOW" : "START ZOMBIE TIME", 8}, {"CONTROLS", 2},
             {"STATS", 3},  {"OPTIONS", 4}, {!asked ? "QUIT" : saves.lost ? "QUIT AND LOSE IT?" : "SAVE AND QUIT?", 5}};
   if (saves.held.begun()) return {{"CONTINUE", 6}, {asked ? "START OVER?" : "NEW GAME", 7}, {"CONTROLS", 2}, {"OPTIONS", 4}, {"QUIT", 5}};
   return {{"PLAY", 0}, {"CONTROLS", 2}, {"OPTIONS", 4}, {"QUIT", 5}};
@@ -158,6 +175,15 @@ std::vector<std::pair<const char *, int>> Front::items() const {
 std::string Front::note(int id) const {
   if (page != HOME) return "";
   if (id == 6) return Saves::line(saves.held);
+  if (id == 8 && sel == 2) {
+    if (night.on()) return fmt("%d:%02d until it is light.", (int)night.left / 60, (int)night.left % 60);
+    const std::string w = night.blocked();
+    return !w.empty() ? w.substr(0, 1) + [&] {
+      std::string s = w.substr(1);
+      for (char &c : s) c = (char)tolower(c);
+      return s;
+    }() + "." : fmt("%d minutes. Clinics and depots close. Or hold Y in the street.", Night::LENGTH[night.length]);
+  }
   if (!asked) return "";
   if (id == 7) return "The new game takes the place of the saved one.";
   if (id == 5 && !title)
@@ -192,6 +218,14 @@ void Front::openMap(bool fromGame) {
   mouse = {-1, -1};
 }
 
+void Front::enter(Page p) {
+  title = false;
+  direct = called = true;
+  go(p);
+  shopPages.enter(p == DEPOT_);
+  mouse = {-1, -1};
+}
+
 int Front::over() const {
   for (auto &s : spots)
     if (mouse.x >= s.x && mouse.x < s.x + s.w && mouse.y >= s.y && mouse.y < s.y + s.h) return s.id;
@@ -210,6 +244,16 @@ Front::Act Front::steer(Input &in, float dt) {
   Act act = NOTHING;
   if (in.hit[K_MUSIC]) option(0, 1);
   int at = over();
+  if (page == DEPOT_ || page == CLINIC_) {
+    static const Key N[8] = {K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8};
+    int num = -1;
+    for (int i = 0; i < 8; i++)
+      if (in.hit[N[i]]) num = i;
+    if (!shopPages.steer(page == DEPOT_, in, at, mv, ck, num)) return NOTHING;
+    in.down[K_OLLIE] = false;
+    page = HOME;
+    return RESUME;
+  }
   if (page == CHART) {
     if (esc || in.hit[K_METHOD] || in.hit[K_HELP]) {
       tick_(1.3f);
@@ -265,6 +309,9 @@ Front::Act Front::steer(Input &in, float dt) {
           break;
         case 4:
           go(OPTIONS);
+          break;
+        case 8:
+          if (night.ask(NW_HAND)) act = RESUME;
           break;
         case 6:
           saves.resume();
@@ -363,10 +410,11 @@ void Front::column(float x, float y, float a) {
     Ink::Dim q(ink, in);
     if (on) {
       ink.brush(xx - 88, yy - 28, w + 186, 56, C(Ink::CAB), .13f + i * .17f, .98f);
-      ink.text(FN_STEN, 38, xx, yy, C(Ink::NIGHT), it[i].first);
+      ink.fit(FN_STEN, 38, xx, yy, C(Ink::NIGHT), it[i].first, 400);
     } else
-      ink.text(FN_STEN, 36, xx, yy, C(here ? Ink::CAB : Ink::PAPER, page == HOME || here ? 1 : .55f), it[i].first, -1, Hud::ol(2.6f, Ink::NIGHT, 2));
-    if (page == HOME) spots.push_back({x - 26, yy - 25, 260, 50, i});
+      ink.fit(FN_STEN, 36, xx, yy, C(here ? Ink::CAB : Ink::PAPER, page == HOME || here ? 1 : .55f), it[i].first, page == HOME ? 400.f : 300.f, -1,
+              Hud::ol(2.6f, Ink::NIGHT, 2));
+    if (page == HOME) spots.push_back({x - 26, yy - 25, std::max(260.f, w + 50), 50, i});
     if (!small.empty()) {
       ink.fit(FN_BODY, 17, xx, yy + 38, C(Ink::PAPER, .92f), small, ink.W - x - 20, -1, Hud::ol(2));
       yy += 26;
@@ -389,6 +437,10 @@ void Front::draw(const Snap &s, float dt) {
     chart.big(s, dt);
     return;
   }
+  if (page == DEPOT_ || page == CLINIC_) {
+    shopPages.draw(page == DEPOT_, pageT, dt);
+    return;
+  }
   if (title) {
     float a = smooth(0, .8f, t);
     ink.side(0, 0, W_ * .62f, H, C(Ink::NIGHT, .66f * a), C(Ink::NIGHT, 0));
@@ -398,8 +450,8 @@ void Front::draw(const Snap &s, float dt) {
     ink.side(0, 0, W_ * .75f, H, C(Ink::NIGHT, .72f), C(Ink::NIGHT, 0));
   }
   const float bx = 392, bw = std::min(W_ - bx - 44, 900.f), by = title ? 262 : 160,
-              bh = std::min(H - by - 74, page == OPTIONS ? 98 + OPT_N * 48 - 14.f
-                                         : page == STATS ? 404.f
+              bh = std::min(H - by - 74, page == OPTIONS ? 94 + OPT_N * 46 - 10.f
+                                         : page == STATS ? 474.f
                                                          : 999.f);
   if (title) {
     float z = std::min(142.f, W_ * .105f);
@@ -461,14 +513,14 @@ void Front::keys(float x, float y, float w, float h) {
 }
 
 void Front::options(float x, float y, float w) {
-  static const char *N[OPT_N] = {"Music", "Camera shake", "Invert look", "Mouse speed", "Time of day", "Weather"};
-  static const int I[OPT_N] = {IC_RADIO, IC_TAPE, IC_CHEV, IC_ARROW, IC_SUN, IC_RAIN};
+  static const char *N[OPT_N] = {"Music", "Camera shake", "Invert look", "Mouse speed", "Time of day", "Weather", "Zombie timer", "Zombie time", "Blood"};
+  static const int I[OPT_N] = {IC_RADIO, IC_TAPE, IC_CHEV, IC_ARROW, IC_SUN, IC_RAIN, IC_MOON, IC_SKULL, IC_HEART};
   ink.text(FN_STEN, 25, x + 28, y + 32, C(Ink::CAB), "HOW YOU LIKE IT");
   ink.checkRow(x + 22, y + 56, w - 44, 3.6f, .85f);
   const float vw = 236, vx = x + w - vw - 30;
   valueX = vx + vw * .5f;
   for (int i = 0; i < OPT_N; i++) {
-    float yy = y + 98 + i * 48;
+    float yy = y + 94 + i * 46;
     bool on = i == opt;
     if (on) ink.box(x + 18, yy - 21, w - 36, 42, 8, C(0x34313b));
     ink.icon(I[i], x + 46, yy, 23, C(on ? Ink::CAB : Ink::PAPER));
@@ -524,12 +576,27 @@ void Front::stats(float x, float y, float w) {
   ink.checkRow(x + 22, y + 56, w - 44, 3.6f, .85f);
   float cw = (w - 56) / 2;
   for (size_t i = 0; i < f.size(); i++) {
-    float xx = x + 28 + (i % 2) * cw, yy = y + 92 + (i / 2) * 37;
+    float xx = x + 28 + (i % 2) * cw, yy = y + 86 + (i / 2) * 32;
     ink.fit(FN_BODY, 18, xx, yy, C(Ink::PAPER), f[i].first, cw * .56f);
     ink.text(FN_STEN, 24, xx + cw - 26, yy, C(0xffffff), f[i].second, 1);
-    ink.box(xx, yy + 17, cw - 26, 1.2f, 0, C(Ink::DUST, .35f));
+    ink.box(xx, yy + 15, cw - 26, 1.2f, 0, C(Ink::DUST, .35f));
   }
-  float yy = y + 92 + 6 * 37 + 18;
+  float yy = y + 86 + 6 * 32 + 12;
+  ink.text(FN_STEN, 21, x + 28, yy + 4, C(0xe5463a), "WHEN IT IS DARK");
+  ink.text(FN_BODY, 16, x + w - 30, yy + 4, C(Ink::PAPER, .85f), fmt("Rank %d, ", progress.rank) + Progress::title(progress.rank), 1);
+  {
+    const std::pair<const char *, std::string> z[] = {{"Nights survived", fmt("%d", night.nights)},     {"Nights lost", fmt("%d", progress.lost)},
+                                                      {"Laid to rest", commas(progress.dead)},          {"By the head", commas(progress.heads)},
+                                                      {"Best streak", fmt("%d", progress.bestStreak)}, {"Most in one night", fmt("%d", progress.bestNight)}};
+    const float cw3 = (w - 56) / 3;
+    for (int i = 0; i < 6; i++) {
+      const float xx = x + 28 + (i % 3) * cw3, zy = yy + 36 + (i / 3) * 34;
+      ink.fit(FN_BODY, 16, xx, zy, C(Ink::PAPER), z[i].first, cw3 * .66f);
+      ink.text(FN_STEN, 21, xx + cw3 - 22, zy, C(0xffffff), z[i].second, 1);
+      ink.box(xx, zy + 15, cw3 - 22, 1.2f, 0, C(Ink::DUST, .35f));
+    }
+  }
+  yy += 108;
   double all = 1;
   for (double q : tally.way) all += q;
   static const char *N[4] = {"On foot", "On the board", "At the wheel", "On two wheels"};
@@ -656,6 +723,7 @@ void Front::paint(bool play, bool tape, const Snap &s, const View &v, float dt, 
     hud.take(20, ink.H - 206, 184, 206);
     Ink::Dim d(ink, (hero.dead || hero.busted ? sat(1 - hero.deadT * 2.5f) : 1.f) * (1 - hud.sceneA));
     chart.radar(s, v, dt, 28 + 84, ink.H - 28 - 84, 84, ink.dim);
+    nightHud.paint(s, v, dt);
   }
   if (play && places.dark() > 0) ink.box(0, 0, ink.W, ink.H, 0, Ink::C(0x000000, places.dark()));
   if (play && missions.roll > 5 && !missions.talking()) credits(missions.roll - 5);

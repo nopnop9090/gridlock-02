@@ -39,6 +39,8 @@
 #include "replay/replay.h"
 #include "replay/replay_edit.h"
 #include "player/mode_cam.h"
+#include "night/night.h"
+#include "night/progress.h"
 #include "places/beacons.h"
 #include "places/where.h"
 
@@ -449,26 +451,13 @@ void Places::step(float dt) {
   sprayStep(dt);
   const bool up = !hero.dead && !hero.busted && hero.mode != PM_RAGDOLL;
   const float reach = hero.riding() ? 2.6f : 1.5f;
-  int buy = -1;
-  for (int i = 0; i < PICK_N; i++)
-    if (PICKS[i].price && near2(onLand(PICKS[i].p), hero.p, reach, 2.4f) && (buy < 0 || len2(PICKS[i].p - hero.p) < len2(PICKS[buy].p - hero.p)))
-      buy = i;  // of the goods on a table only the nearest is offered
   for (int i = 0; i < PICK_N; i++) {
     back[i] = std::max(0.f, back[i] - dt);
     const Pick &q = PICKS[i];
     if (back[i] > 0 || len2(flat(q.p - hero.p)) > 60 * 60) continue;
     if (q.kind != PU_BRIBE || hero.heat > 0) gDash.blip(q.p, PICK_COL[q.kind], q.kind >= PU_BAT && q.kind <= PU_SMG ? BI_GUN : BI_DOT);
     if (!up || !near2(onLand(q.p), hero.p, reach, 2.4f)) continue;
-    if (q.price) {
-      if (i == buy && (gDash.tipT <= 0 || gDash.tip.compare(0, 7, "That is")))
-        gDash.hint(full(q.kind) ? std::string(label(q.kind)) + (q.kind == PU_FOOD ? ": you are not hungry" : ": you are wearing one")
-                                : fmt("E: %s, $%ld", label(q.kind), q.price),
-                   .2f);
-      if (i == buy && gKeys.act && !full(q.kind) && spend(q.price)) {
-        gKeys.act = false;
-        take(q.kind);
-        back[i] = 4;
-      }
+    if (q.price) {  // on show; what is for sale at a depot is sold in night/depots.cpp
     } else if (!full(q.kind)) {
       take(q.kind);
       back[i] = q.kind == PU_BRIBE ? 180 : 120;
@@ -517,13 +506,14 @@ void Places::step(float dt) {
       i++;
   }
   for (int i = 0; i < SPRAY_N; i++) gDash.blip(SPRAY[i].p, 0x4aa8ff, BI_SPRAY, false, SPRAY[i].name);
-  for (auto &s : STALL) gDash.blip(s.p, 0xffa24a, BI_GUN, false, s.name);
   gDash.blip(SAFE.p, 0x5fe07a, BI_FRIEND, false, SAFE.name);
   if (len2(flat(SAFE.p - hero.p)) < 90 * 90) {
     vec3 p = onLand(SAFE.p);
     beacons.add(p, .7f, 0x5fe07a, false);
     if (up && hero.veh < 0 && near2(p, hero.p, 1.5f)) {
-      if (hero.heat > 0)
+      if (night.phase != NP_DAY)
+        gDash.hint("The door is bolted from inside. Your landlady has rules.", .2f);
+      else if (hero.heat > 0)
         gDash.hint("Not with the police behind you. Your landlady has rules.", .2f);
       else {
         gDash.hint("E: go upstairs, sleep six hours", .2f);
@@ -531,7 +521,7 @@ void Places::step(float dt) {
           gKeys.act = false;
           dip([] {
             gEnv.hour = fmodf(gEnv.hour + 6, 24.f);
-            hero.hp = 1;
+            hero.hp = night.lived ? std::max(hero.hp, std::min(progress.cap(), hero.hp + .25f)) : 1.f;
             gDash.say(fmt("%d:%02d", (int)gEnv.hour % 12 ? (int)gEnv.hour % 12 : 12, (int)(fmodf(gEnv.hour, 1) * 60)) + (gEnv.hour < 12 ? " AM" : " PM"),
                       "You slept. The city did not.", 0x5fe07a, 3);
           });
@@ -714,6 +704,16 @@ void Places::draw(MB &b, const Snap &s, const View &v) {
   for (auto &q : STALL)
     if (near_(q.p, 160)) {
       R.inst(&stall, mAt(q.p, q.yaw - PI / 2));
+      if (gEnv.dark > .45f) {  // zombie time: a tarpaulin over everything, tied down
+        b.X = mAt(q.p, q.yaw - PI / 2);
+        b.st = S(0x3f4a34, M_CLOTH, .95f);
+        b.box({0, .66f, 0}, {1.58f, .48f, .47f});
+        b.box({-.55f, 1.17f, 0}, {.62f, .06f, .34f});
+        b.box({.62f, 1.16f, .02f}, {.40f, .05f, .30f});
+        b.st = S(0xb9a36a, M_CLOTH, .9f);
+        for (float x : {-.95f, .05f, 1.0f}) b.box({x, .70f, 0}, {.018f, .54f, .485f});
+        b.X = mat4();
+      }
     }
   if (near_(WANTED.p, 160)) R.inst(&board, mAt(WANTED.p, WANTED.yaw));
   if (near_(MOTORS.p, 90)) R.inst(&easel, mAt(MOTORS.p + vec3{0, 0, -1.3f}, MOTORS.yaw));
@@ -745,7 +745,8 @@ void Places::draw(MB &b, const Snap &s, const View &v) {
     }
   };
   for (int i = 0; i < PICK_N; i++)
-    if (back[i] <= 0 && near_(PICKS[i].p, 110) && (PICKS[i].kind != PU_BRIBE || hero.heat > 0 || near_(PICKS[i].p, 40)))
+    if (back[i] <= 0 && near_(PICKS[i].p, 110) && (PICKS[i].kind != PU_BRIBE || hero.heat > 0 || near_(PICKS[i].p, 40)) &&
+        !(PICKS[i].price > 0 && gEnv.dark > .45f))
       item(PICKS[i].kind, onLand(PICKS[i].p), s.t + i, PICKS[i].price > 0);
   for (int i = 0; i < TAPE_N; i++)
     if (!tape[i] && near_(TAPES[i], 110)) item(PU_TAPE, onLand(TAPES[i]), s.t + i, false);

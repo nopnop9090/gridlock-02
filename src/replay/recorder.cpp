@@ -58,7 +58,7 @@ void Recorder::push(const Snap &s) {
     tick_.resize(CAP);
   }
   Tick &t = tick_[count % CAP];
-  t = {pos, 0, gDents.puts, gEnv.rain, gEnv.wet, gEnv.fog};
+  t = {pos, 0, gDents.puts, gEnv.rain, gEnv.wet, gEnv.fog, gEnv.dark, gEnv.dread, gEnv.glitch, gEnv.crawl, gEnv.wide, gEnv.it};
   const uint8_t *src = (const uint8_t *)&s;
   uint8_t *old = (uint8_t *)&held;
   t.head = store(src, HEAD, src + TAIL, sizeof(Snap) - TAIL);

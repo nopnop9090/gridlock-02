@@ -117,7 +117,7 @@ struct Hud {
   std::string coach(const Skater &k, const Snap &s, float dt, bool &done);
 
   // ---- and a few things worth knowing, each told twice at most and never again once it has been done ----
-  enum { L_SWIM, L_HURT, L_SPRAY, L_GUN, L_WALL, L_CAR, L_RADIO, L_BIKE, L_MANUAL, L_MAP, L_N };
+  enum { L_SWIM, L_HURT, L_SPRAY, L_GUN, L_WALL, L_CAR, L_RADIO, L_BIKE, L_MANUAL, L_MAP, L_DARK, L_BITE, L_KIT, L_SHOPS, L_NIGHT, L_N };
   struct Lesson {
     const char *s;
     bool done;
@@ -133,7 +133,13 @@ struct Hud {
                       {"Press B for the next radio station", false, 0, -999},
                       {"In the air: [S] [W] flip the bike, [J] [K] [L] are tricks", false, 0, -999},
                       {"Hold SHIFT when you land: a manual keeps the combo going", false, 0, -999},
-                      {"Press M for the city map: jobs, shops, your own pin", false, 0, -999}};
+                      {"Press M for the city map: jobs, shops, your own pin", false, 0, -999},
+                      // zombie time
+                      {"Every door is shut. Stay on your feet until the clock runs out", false, 0, -999},
+                      {"Bitten: the green part of your health is gone until a clinic treats it", false, 0, -999},
+                      {"Press H to use a medkit. Stand still for it", false, 0, -999},
+                      {"The orange gun on the map is a depot, the green cross a clinic. Go before it is dark", false, 0, -999},
+                      {"Hold Y to start zombie time. It also comes by itself: the moon counts down", false, 0, -999}};
   int lesson = -1;
   float lessonT = 0, quiet = 0, wallT = 0;
   std::string heard;

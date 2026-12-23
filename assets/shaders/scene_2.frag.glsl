@@ -20,7 +20,7 @@
 
 #ifdef P_RICH
   if(id==5){                                       // shop glass with a dressed interior behind it
-    float lit,sh=shadowAt(vP,N); vec3 inn=interior(N,V,uv,dist,fw,sh);
+    float lit,sh=shadowAt(vP,N); vec3 inn=interior(N,V,uv,dist,fw,sh); if(uDark>0.) inn*=mix(.05,1.,powered(vP.xz));
     float hole=0.,crk=0.; vec2 lean=vec2(0.); if(hN>0||hSoot>0.){ if(hN>0) hole=smash(vec2(0.),fw,crk,lean); inn*=mix(1.,.55,max(hole,hSoot)); }
     float wob=(nsl(uv*vec2(.055,.04),3.)-.5)*.05; vec3 n2=normalize(N+vec3(wob,wob*.6,-wob)+(hN>0?hT*lean.x+hU*lean.y:vec3(0.))); vec3 R=reflect(-V,n2); float F=.05+.95*pow(1.-clamp(dot(N,V),0.,1.),5.); F=mix(F,1.,.10)*(1.-hole)*(1.-.9*hSoot);
     vec3 e=ENV(R,.10); float s=pow(max(dot(R,uSun),0.),900.)*sh; float dirt=(ns(uv*vec2(.21,.33))*.25+smoothstep(1.0,.55,uv.y)*.5)*(1.-hole); vec3 dl=vec3(0.),sl=dl; lamps(vP,N,V,.2,0.,dl,sl);
@@ -28,7 +28,11 @@
   } else if(id==30){                               // video billboard: LED dots up close
     if(dot(vN.xyz,V)<0.){ oC=out_(vec3(.045,.047,.050)*(.7+.6*ns(vP.xz*.7+vP.y*1.3))*(ambient(N,vP.y)+uSunCol*max(dot(N,uSun),0.)*shadowAt(vP,N)),0.); return; }
     vec3 Px=dFdx(vP),Py=dFdy(vP); vec2 ux=dFdx(uv),uy=dFdy(uv); float det=ux.x*uy.y-uy.x*ux.y; det=abs(det)<1e-12?1e-12:det; float su=length(Px*uy.y-Py*ux.y),sv=length(Py*ux.x-Px*uy.x),a=clamp(su/max(sv,1e-9),.1,10.); a=exp2(floor(log2(a)*4.+.5)*.25); float W=su/abs(det);
-    int ch=int(par*16.+.5)&15; vec2 cell=clamp(vec2(W,W/a)/.055,vec2(1.),vec2(4e3)),u=uv; float px=max(f2.x*cell.x,f2.y*cell.y),led=1.-smoothstep(.25,.6,px); u=mix(u,(floor(u*cell)+.5)/cell,led); vec3 c=pow(max(screenCol(ch,clamp(u,0.,1.),a,h21(floor(vP.xz*.1))),0.),vec3(1.6)); vec2 e=fract(uv*cell)-.5; c*=mix(1.,smoothstep(.55,.25,length(e))*1.9,led*.85);
+    int ch=int(par*16.+.5)&15; vec2 cell=clamp(vec2(W,W/a)/.055,vec2(1.),vec2(4e3)),u=uv; float px=max(f2.x*cell.x,f2.y*cell.y),led=1.-smoothstep(.25,.6,px); u=mix(u,(floor(u*cell)+.5)/cell,led); vec3 c=pow(max(screenCol(ch,clamp(u,0.,1.),a,h21(floor(vP.xz*.1))),0.),vec3(1.6)); if(uDoom.w>0.){      // zombie time, and once in a while a moment of an ordinary day: the board tears, and shows a name
+      float sd=h21(floor(vP.xz*.1)),sl=floor(uTime*.23+sd*9.),tt=floor(uTime*13.); if(h21(vec2(sd*91.,sl))<uDoom.w){ vec2 g=clamp(u,0.,1.); float ln=floor(g.y*30.); g.x+=step(.84,h21(vec2(ln,tt+sd)))*(h21(vec2(ln,tt))-.5)*.4+.006*sin(g.y*40.+uTime*9.);
+        float hh=min(.94*a/4.,.94),n=max(floor(.98/hh),1.); vec2 q=vec2((g.x-.5)*a/(hh*4.)+.5,(g.y-.5)/hh+.5*n); float row=floor(q.y),in_=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,n); q.y=fract(q.y); vec2 at=mix(uName.xy,uName.zw,q); float k=textureLod(uAtlas,vec3(fract(at.x),at.y,floor(uName.x)),0.).r*in_*step(.10,h21(vec2(row,floor(uTime*5.)+sd)));
+        float st=h21(floor(g*vec2(150.*a,150.))+tt); c=mix(vec3(.010,.012,.011)+.05*st*st*st,mix(vec3(1.,.035,.02),vec3(.95,.9,.82),step(.93,h21(vec2(tt,sd)))),k)*(.75+.25*sin(g.y*300.)); if(h21(vec2(tt,sd+3.))>.94) c=vec3(.35)*st; } }
+    vec2 e=fract(uv*cell)-.5; c*=mix(1.,smoothstep(.55,.25,length(e))*1.9,led*.85);
     if(hN>0){ float ck; vec2 le; float ho=smash(vec2(0.),fw,ck,le); c*=(1.-ho)*(1.-ck)*mix(1.,step(.35,h21(floor(uv*7.)+floor(uTime*9.))),step(.001,abs(le.x))); }
     vec3 R=reflect(-V,N); float sh=shadowAt(vP,N); c=c*max(em,1.2*uGain)*mix(.34,.52,uNight)+vec3(.008)*(ambient(N,vP.y)+uSunCol*max(dot(N,uSun),0.)*sh)+ENV(R,.5)*.012; oC=out_(c,0.); return;
   } else if(id==10){                               // fountain water over a tiled floor
@@ -65,7 +69,7 @@
   if(hN>0&&id!=12) for(int i=0;i<hN;i++) if(hB[i].w>0.){ float R=hB[i].w,l=length(hO[i])/R; if(l<(R<.1?.8:1.)*(.72+.5*nsl(gW*(.15/max(R,.05))+fract(hC[i].w)*9.,0.))) discard; }
   if(id==6&&hN>0){ float ck; vec2 le; if(smash(vec2(0.),fg,ck,le)>0.) discard; }      // letters on a pane go with it
   if(id==6){                                       // printed signage
-    vec4 t=texture(uAtlas,vec3(fract(uv.x),uv.y,floor(uv.x))); alpha=t.a; if(alpha<.35) discard; alb=desat(t.rgb,.90)*vC.rgb*.90; emi=alb*em; alb*=.80+.3*ns(vP.xz*.4+vP.y*.3); if(par>.5) alpha=1.; if(rough<.68&&dot(vN.xyz,V)<0.){ alb=vec3(.115,.118,.122)*(.7+.6*ns(vP.xz*.9+vP.y*1.7)); emi=vec3(0.); } rough=.55;      // from behind: plain sheet metal; cloth (rough) shows through
+    vec4 t=texture(uAtlas,vec3(fract(uv.x),uv.y,floor(uv.x))); alpha=t.a; if(alpha<.35) discard; alb=desat(t.rgb,.90)*vC.rgb*.90; if(uDark>0.) em*=mix(.06,1.,powered(vP.xz)); emi=alb*em; alb*=.80+.3*ns(vP.xz*.4+vP.y*.3); if(par>.5) alpha=1.; if(rough<.68&&dot(vN.xyz,V)<0.){ alb=vec3(.115,.118,.122)*(.7+.6*ns(vP.xz*.9+vP.y*1.7)); emi=vec3(0.); } rough=.55;      // from behind: plain sheet metal; cloth (rough) shows through
   } else if(id==12){                               // foliage: cards cut out by a picture of twigs, lit as one soft crown
     vec2 dx=dFdx(uv),dy=dFdy(uv); float lay=leafLayer(par,length(dFdx(vP))/max(length(dx),1e-7)); vec4 t=textureGrad(uLeaf,vec3(leafUV(uv,par),lay),dx,dy); alpha=clamp((t.a-.5)/max(fwidth(t.a),.02)+.5,0.,1.); if(alpha<.02) discard;
     float sh=t.r*1.35+.10,hue=t.g-.5; alb=desat(alb,.86)*mix(vec3(1.),vec3(1.22,.96,.62),hue)*sh*(.60+.62*t.b); N=normalize(vN.xyz+vec3(0,.25,0)+V*.6*max(1.-length(vN.xyz),0.)); wrap=.45; rough=.72; spec=.03; alb*=mix(1.,.8,uWet);

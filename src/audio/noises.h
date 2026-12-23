@@ -30,6 +30,7 @@ struct Noises : Foley {
   }
 
   std::vector<Wave> city(int kind);
+  std::vector<Wave> dark(int kind);      // zombie time, night_sounds.cpp
   std::vector<Wave> breakage(int kind);  // breakage.cpp
   std::vector<Wave> arms(int kind);      // weapon_sounds.cpp
   void jingle(std::vector<Wave> &out, bool won);
@@ -37,6 +38,7 @@ struct Noises : Foley {
   std::vector<Wave> get(int kind) {
     if (kind >= SX_Z_GROAN && kind <= SX_Z_EARTH) return zombieVoice(kind);
     std::vector<Wave> o = kind >= SX_MAGNUM ? arms(kind) : breakage(kind);
+    if (o.empty()) o = dark(kind);
     if (o.empty()) o = city(kind);
     return o.empty() ? make(kind) : o;
   }

@@ -28,6 +28,10 @@ struct PartV {
 // Time of day and weather. hour runs 0..24; everything that changes with it reads it here.
 struct Env {
   float hour = 17.1f, rain = 0, wet = 0, fog = 0, rate = .5f;  // rate: game minutes per real second
+  // Zombie time, written by src/night and kept by the recorder like the weather. dark: how far the blackness has come; dread: how near it is; glitch: the
+  // picture tears; crawl: share of the video boards that show the name; it: where in the sky, wide: how large (metres), 0 when it is not there
+  float dark = 0, dread = 0, glitch = 0, crawl = 0, wide = 0;
+  vec3 it;
   float night() const {
     float h = fmodf(hour + 24, 24.f);
     return h > 12 ? smooth(18.6f, 20.4f, h) : 1 - smooth(5.2f, 6.8f, h);

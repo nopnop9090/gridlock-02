@@ -34,6 +34,10 @@ struct SaveData {
   bool gone = false, asked = false, pinned = false;  // gone: the Vesper at the barricade has been taken; asked: Murray has rung about his cars
   bool music = true, shake = true, invert = false, mute = false;
   int gain = 2, sky = 0, view[2] = {};  // the options, which outlive a game. mute: car radios stay off; view: the cameras
+  // zombie time
+  int xp = 0, kits = 0, nights = 0, books[6] = {}, every = 3, length = 1, gore = 2;  // books: see Progress
+  float ill = 0, next = -1;
+  bool lived = false, worn = false;
   bool begun() const { return jobs || secs >= 1; }
   // Every line of the file: written, read and compared through this one list, what matters most first.
   template <class V>
@@ -75,6 +79,17 @@ struct SaveData {
     v.set("lessons", known, Hud::L_N);
     v.row("told", told, Hud::L_N, 0, 9);
     v.row("coach", coach, 3, 0, 99);
+    v.num("xp", xp, 0, 999999);
+    v.num("nights", nights, 0, 99999);
+    v.row("night_books", books, 6, 0, 9999999);
+    v.num("medkits", kits, 0, 3);
+    v.num("infection", ill, 0, 1);
+    v.num("next_night", next, -1, 3600);
+    v.num("lived_a_night", lived, 0, 1);
+    v.num("worn", worn, 0, 1);
+    v.num("night_every", every, 0, 7);
+    v.num("night_length", length, 0, 4);
+    v.num("gore", gore, 0, 2);
     v.num("pinned", pinned, 0, 1);
     v.row("pin", pin, 2, -9999, 9999);
     v.num("music", music, 0, 1);

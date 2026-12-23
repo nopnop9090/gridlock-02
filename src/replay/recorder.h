@@ -27,6 +27,8 @@ struct Recorder {
     uint32_t head;
     long dents;
     float rain, wet, fog;
+    float dark, dread, glitch, crawl, wide;  // zombie time, see Env
+    vec3 it;
   };  // from: where in the ring this tick began. The rest is what a replay needs besides the Snap
   std::vector<uint8_t> ring;
   std::vector<uint32_t> tab;

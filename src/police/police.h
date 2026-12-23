@@ -84,6 +84,7 @@ struct Police {
   uint32_t known = 0;
   int shooters = 0, melee = 0, quick = 0;
   long tick = 0;
+  bool off = false;         // zombie time: nobody comes, whoever is there goes home
   float cap = 5, grip = 1;  // faces: looks by person number, so that a replay can still show who has left. last: where he was last seen; unseen: seconds ago;
                             // evade: 0..1 of the way to being forgotten; armed, fought: seconds left of "he has a gun", "he hits back"; known: the car they
                             // look for; quick: cars that come at once, after them a lost one takes its time to be replaced. Set by a running job every tick:

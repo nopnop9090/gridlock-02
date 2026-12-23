@@ -55,10 +55,24 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 | G | Get on or off the skateboard |
 | Space | Jump, ollie, hop or use the handbrake |
 | Shift | Sprint, manual or wheelie |
-| E | Talk, buy something or answer the phone |
+| E | Talk, buy something or answer the phone; clinics and depots |
+| J, K, Q | Hit or fire, kick, aim |
+| R | Reload |
+| 1 to 8, mouse wheel | Weapon class, again: the next one in it |
+| , | Throw a grenade or a molotov |
+| H | Use a medkit |
+| Y (hold) | Start zombie time |
 | M | Open the city map |
 | Z | Replay the last trick, stunt or crash |
 | Tab | Show all controls |
 | Esc | Pause |
+
+### Zombie time
+
+Ordinary evenings stay ordinary. Zombie time comes only when you hold Y (or choose START ZOMBIE TIME in the pause menu), or when its timer runs out: OPTIONS sets how often and how long. The sky goes black in the middle of the day, everybody runs, and the doors close. Hold out until the clock at the top is empty and the sun comes up.
+
+Before it gets dark, visit the depots (orange gun on the map) for weapons, ammunition, upgrades and armour, and the clinics (green cross) for wounds, bites and medkits. What you do in the dark raises your rank, and each rank opens better shelves. If you die, the night is lost: you keep your weapons and your rank, and lose half the ammunition, the medkits and some cash.
+
+Nobody talks about the reason.
 
 Progress is saved in `~/Library/Application Support/GRIDLOCK 02/save.txt`.

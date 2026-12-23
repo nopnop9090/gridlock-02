@@ -43,6 +43,8 @@ float Ears::reach(int s) {
       return 38;
     case SX_SMG:
       return 32;
+    case SX_WAIL:
+      return 170;
     case SX_BLAST:
       return 70;
     case SX_HUNTING:
@@ -75,6 +77,7 @@ float Ears::reach(int s) {
     case SX_BOUNCE:
     case SX_SPIN:
       return 5;
+    case SX_ROLLDOWN:
     case SX_CRASH:
       return 22;
     case SX_GLASS:
@@ -280,6 +283,8 @@ void Ears::hear(const Snap &s, vec3 from, vec3 look, bool rp, bool paused, float
   const float slow = rp ? clampf(powf(rate, .62f), .34f, 1) : 1, cold = paused ? 0.f : 1.f;
   o.slow = slow;
   o.tape = rp ? .72f : paused ? .5f : 1;
+  o.dread = paused || away ? 0.f : gEnv.dread * (.35f + .65f * gEnv.dark);
+  o.faint = rp || paused || away || hero.dead ? 0.f : smooth(.34f, .08f, hero.hp);
   o.master = away ? 0 : paused ? .36f : .85f;
   const bool own = (s.mode == PM_CAR || s.mode == PM_BIKE) && s.veh >= 0 && s.veh_[s.veh].kind >= 0, brd = s.mode == PM_BOARD;
   const float sp = len(s.vel);

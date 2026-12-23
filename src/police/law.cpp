@@ -47,6 +47,7 @@ int Police::witness(vec3 p) {  // 0: nobody saw it, 1: passers-by, 2: the police
 }
 
 void Police::crime(float stars, int least, vec3 p, bool certain) {
+  if (off) return;
   if (cap <= 0) return;
   const int w = certain ? 2 : witness(p);
   if (w == 0 || hero.dead || hero.busted) return;
@@ -841,6 +842,21 @@ void Police::answer(vec3 p) {
 }
 
 void Police::dispatch(float dt) {
+  if (off) {
+    hero.heat = shown = 0;
+    calls.clear();
+    life.calls.clear();
+    heli.on = false;
+    for (auto &q : strip) q.half = 0;
+    for (int k = 0; k < LAW_N; k++)
+      if (a[k].on && (len(a[k].p - hero.p) > 60 || ::unseen(a[k].p, 14))) drop(k);
+    for (auto &q : u)
+      if (q.on && ::unseen(cars.v[q.car].p, 30)) {
+        if (q.car != hero.veh) cars.remove(q.car);
+        q.on = false;
+      }
+    return;
+  }
   const int st = hero.stars();
   spawnT -= dt;
   heliT -= dt;

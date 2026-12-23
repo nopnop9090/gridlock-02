@@ -19,6 +19,7 @@ struct Game {
   int variant = 0;
   Moment clip;
   float hour0 = 0, rain0 = 0, wet0 = 0, fog0 = 0;
+  Env env0;
   bool again = false;  // the weather to come back to; again: the same moment is shown once more
   void init(const std::function<void(float)> &show = [](float) {});
   void warm(GLuint fb, int pw, int ph, float scale, const std::function<void(float)> &show = [](float) {});

@@ -136,6 +136,23 @@ enum Sfx {
   SX_Z_SHUFFLE,
   SX_Z_LID,
   SX_Z_EARTH,
+  // night/, rendered in audio/night_sounds.cpp. SX_ALERT up to SX_NIGHT_UI belong to the screen
+  SX_ALERT,      // three notes of our own, falling
+  SX_POWERDOWN,
+  SX_DAWN,
+  SX_RANKUP,
+  SX_TILL,
+  SX_TASK,       // something new to do, or done
+  SX_NIGHT_UI = SX_TASK,
+  SX_STATIC,
+  SX_WHISPER,
+  SX_THREAT,     // it has turned round
+  SX_WAIL,       // a siren on a roof far away
+  SX_MEDKIT,
+  SX_COUGH,
+  SX_SHOPBELL,
+  SX_ROLLDOWN,
+  SX_GENERATOR,  // a grain of one that runs
   SX_N
 };
 

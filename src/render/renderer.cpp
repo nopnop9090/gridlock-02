@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "platform/gl.h"
+#include "core/keys.h"
 #include "core/math.h"
 #include "core/random.h"
 #include "render/mesh.h"
@@ -26,9 +27,22 @@ int Renderer::defRow(vec3 half, float cy, const vec3 *d) {
   return defN++;
 }
 
+// How bright a lamp of the city still is in zombie time: most have gone out, some fail, a few hold.
+float Renderer::failing(vec3 p) {
+  const float d = sat(gEnv.dark);
+  if (d <= 0) return 1;
+  const uint32_t h = ((uint32_t)(int)floorf(p.x * 2) * 73856093u ^ (uint32_t)(int)floorf(p.z * 2) * 19349663u) * 2654435761u;
+  const float a = (h >> 8 & 1023) / 1023.f, b = (h >> 18 & 1023) / 1023.f, at = .15f + .75f * b;
+  if (d < at) return d > at - .12f ? fmodf(gTime * (9 + 7 * a), 1.f) < .5f ? .25f : 1.f : 1.f;
+  if (a < .52f) return 0;
+  if (a < .76f) return .85f;
+  const float w = sinf(gTime * (1.3f + 2 * b) + b * 40) + .6f * sinf(gTime * (3.1f + a) + a * 90);  // starts, gives up, starts again
+  return w < -.2f ? .06f : fmodf(gTime * 13 + b * 7, 1.f) < .16f + .3f * a ? .3f : .9f;
+}
+
 void Renderer::lampLights(vec3 eye) {
   for (vec3 p : bulbs)
-    if (float k = smooth(185, 125, len(flat(p - eye))) * smooth(.22f, .60f, gEnv.night()); k > 0) light(p, vec3{2.5f, 1.43f, .60f} * k, 22, {0, -1, 0}, .26f);
+    if (float k = smooth(185, 125, len(flat(p - eye))) * smooth(.22f, .60f, gEnv.night()) * failing(p); k > .004f) light(p, vec3{2.5f, 1.43f, .60f} * k, 22, {0, -1, 0}, .26f);
   bulbs.clear();
 }  // farther away lampGlow in the shaders takes over
 
