@@ -222,6 +222,17 @@ bool Horde::arrive(int kind) {
 
 void Horde::people(float dt) {
   if (!night.hunting()) return;
+  // Those he has left behind give up their places, or a player who drives across town meets nobody any more. So do the ones that found no way for a long time.
+  if (tick % 60 == 0)
+    for (int i = 0; i < ALL; i++) {
+      Zom &a = z[i];
+      if (!a.walks() || hand) continue;
+      const float d = len(flat(a.p - hero.p));
+      float way = 0, up;
+      if (d > 20 && d < 50 && a.st == ZS_ROAM && zomNav.f[zomNav.shown].ok) zomNav.way(a.p, way, up);
+      a.stuck = way >= ZomNav::FAR ? a.stuck + .5f : std::max(0.f, a.stuck - 1);
+      if (d > 105 || ((d > 62 || a.stuck > 12) && hidden(a.p))) drop(i), alive--;
+    }
   const float ramp = smooth(0, 45, night.t + (night.phase == NP_FRENZY ? 90.f : 0.f)), full = (14 + 58 * night.heat) * lerp(.4f, 1.f, ramp) * (night.phase == NP_FRENZY ? 1.45f : 1.f) * (1 + .15f * night.dread);
   const int want = std::min((int)LIVE - 2, (int)full);
   debt = std::min(debt, 8.f);

@@ -17,6 +17,7 @@
 #include "platform/paint.h"
 #include "platform/system.h"
 #include "tools/script.h"
+#include "tools/bot.h"
 #include "core/math.h"
 #include "core/random.h"
 #include "core/keys.h"
@@ -281,6 +282,7 @@ void Bench::learn() {
     CGContextRelease(g);
     return ok ? "" : "the picture cannot be written";
   });
+  botCommands([this](bool draw) { step(draw); });
   tools::variable("cash", [](double v) { hero.cash = (long)v; });
   tools::variable("health", [](double v) { hero.hp = sat((float)v); });
   tools::variable("armor", [](double v) { hero.armor = sat((float)v); });

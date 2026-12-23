@@ -43,6 +43,7 @@ struct Night {
   bool lived = false;      // he has seen one: wounds no longer close by themselves
   bool worn = false;       // the last one was lost: the first treatment afterwards is nearly free
   int streak = 0, best = 0, heads = 0;
+  int byKind[9] = {};      // tonight's, by ZomKind
   float streakT = 0;
   long cash = 0;           // earned tonight, so far
   int xp = 0;

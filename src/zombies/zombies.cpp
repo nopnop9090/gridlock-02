@@ -192,6 +192,7 @@ void Zombies::clear() {
   horde.alive = horde.holders = 0;
   horde.hand = horde.still = horde.alone = false;
   horde.debt = horde.wait = horde.spoke = 0;
+  zomNav.reset();  // it may all begin again somewhere else
 }
 
 void Zombies::crumble() {
@@ -228,7 +229,7 @@ void Zombies::step(float dt) {
   for (const Zom &a : h.z) h.alive += a.walks(), bodies += a.on;
   h.people(dt);
   h.turn(dt);
-  if (h.alive && !h.still) {
+  if ((h.alive || night.hunting()) && !h.still) {  // the first ones need to know the way too, or nobody could ever be put anywhere
     zomNav.step(hero.p, dt);
     h.apart(dt);
     h.traffic(dt);

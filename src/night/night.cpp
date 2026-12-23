@@ -177,6 +177,7 @@ void Night::begin(NightWhy why) {
   go(NP_DUSK);
   total = left = LENGTH[length] * 60.f;
   kills = streak = best = heads = xp = bonus = 0;
+  std::fill(std::begin(byKind), std::end(byKind), 0);
   cash = 0;
   card = streakT = 0;
   lost = false;
@@ -436,10 +437,12 @@ void Night::killed(int kind, vec3 p, int weapon, bool head) {
   struct Worth {
     int xp, cash;
   };
+  static_assert(sizeof byKind / sizeof *byKind == ZK_N, "one for each");
   static const Worth W_[ZK_N] = {{8, 3}, {11, 5}, {6, 2}, {14, 7}, {18, 9}, {24, 14}, {70, 45}, {15, 8}, {140, 120}};
   if (!on()) return;
   const Worth &q = W_[std::max(0, std::min((int)ZK_N - 1, kind))];
   kills++;
+  byKind[&q - W_]++;
   streak++;
   best = std::max(best, streak);
   streakT = STREAK;
