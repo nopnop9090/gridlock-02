@@ -208,7 +208,7 @@ Skel zomSkel(const ZomPose &q, const Look &l) {
     b.look = norm(F + U * (herald ? -.42f + .25f * jerk(t, d1) : run ? .10f : -.12f + .20f * q.reach + .12f * sl) + R * ((.30f * sl2 + .5f * jerk(t, d0)) * (1 - .8f * q.reach)));
     tilt = herald ? .35f * jerk(t * .7f, d2) : (d0 - .5f) * 1.5f + .35f * sl + .8f * jerk(t, d3);
     for (int k = 0; k < 2; k++) {
-      const float o = k ? 1.f : -1.f, dk = dice(q.seed, 10 + k), c = sinf(q.phase + k * PI + dk);
+      const float dk = dice(q.seed, 10 + k), c = sinf(q.phase + k * PI + dk);
       if (run && !brute) {  // arms thrown about, as if they belonged to somebody else
         g.hand(k, {.26f + .26f * c, .02f + .20f * sinf(q.phase * 2 + dk * 6), .20f + .14f * sinf(q.phase + dk * 4)}, .92f, {-.5f, -.8f, 0}, {-.6f, -.5f, .8f});
         if (q.reach > .05f) g.hand(k, {.46f, .06f + .07f * sinf(t * 9 + k * 2), .06f}, q.reach, {-.6f, -.8f, 0}, {-.3f, -.8f, .7f});
