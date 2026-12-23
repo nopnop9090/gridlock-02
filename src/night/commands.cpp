@@ -60,6 +60,16 @@ void nightCommands() {
     printf("stand {%.2ff, %.2ff, %.2ff}, %.4ff\n", p.x, p.y, p.z, yaw);
     return "";
   });
+  // one by one for the command expect, and together
+  tools::report("phase", [] {
+    static const char *N[] = {"day", "dusk", "hunt", "frenzy", "dawn"};
+    return fmt("\"%s\"", N[night.phase]);
+  });
+  tools::report("rank", [] { return fmt("%d", progress.rank); });
+  tools::report("infection", [] { return fmt("%.2f", progress.infection); });
+  tools::report("medkits", [] { return fmt("%d", progress.medkits); });
+  tools::report("nights", [] { return fmt("%d", night.nights); });
+  tools::report("kills", [] { return fmt("%d", night.kills); });
   tools::report("night", [] {
     static const char *N[] = {"day", "dusk", "hunt", "frenzy", "dawn"};
     return fmt("{\"phase\": \"%s\", \"left\": %.1f, \"next\": %.1f, \"dread\": %.2f, \"heat\": %.2f, \"kills\": %d, \"streak\": %d, \"nights\": %d, \"errand\": %d, "
