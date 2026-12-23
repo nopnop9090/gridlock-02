@@ -6,6 +6,8 @@
 //   tripod x y z ax ay az   a camera that stands and looks at ax ay az; tripod alone takes it away.   eye ...: one that goes with the player, eye off
 //   time n [label]          what n steps cost without and with pictures
 //   camera x y z x y z [fov] | off   looks from the first point at the second, whatever the player does
+//   place x y z             exactly there, for roofs      spikes n         the longest of n steps
+//   bot survive n [fight|still|club|run], bot career nights, bot still n, bot map      somebody plays zombie time by himself, see src/tools/bot.h
 //   shot name               name.png in --out             state              one line of JSON on standard output
 //   set name number         cash health armor heat rate fog weapon, and what modules add               quit
 // Without --mute the sound of it all goes into sound.wav. The game keeps its saves in --out/save, which starts empty.

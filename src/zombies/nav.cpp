@@ -35,23 +35,34 @@ void ZomNav::look(int x, int z) {
   c.y = g.y;
   if (g.surf == SF_WATER || g.y < waterY(X, Z)) c.y = waterY(X, Z) - 1.35f;
   float hi = c.y;
-  bool block = false;
-  W.near(X, Z, .55f, [&](int i, const Solid &s) {
-    if (s.yb < s.y0 || W.cone(s) || s.y0 > c.y + 1.7f) return false;
-    float u, v;
-    const float r = s.thin ? .52f : .30f;
-    if (!s.local(X, Z, u, v, r)) return false;
-    vec2 w;
-    if (!s.push(X, Z, r, w)) return false;
-    const float t = s.top(clampf(u, -s.hx, s.hx));
-    if (t <= c.y + .45f) return false;
-    if (t > c.y + 2.3f)
-      block = true;
-    else
-      hi = std::max(hi, t);
-    (void)i;
-    return block;
-  });
+  bool block = false, fence = false;
+  auto feel = [&](float X, float Z) {
+    block = false;
+    W.near(X, Z, .55f, [&](int i, const Solid &s) {
+      if (s.yb < s.y0 || W.cone(s) || s.y0 > c.y + 1.7f) return false;
+      float u, v;
+      const float r = s.thin ? .52f : .30f;
+      if (!s.local(X, Z, u, v, r)) return false;
+      vec2 w;
+      if (!s.push(X, Z, r, w)) return false;
+      const float t = s.top(clampf(u, -s.hx, s.hx));
+      if (t <= c.y + .45f) return false;
+      if (t > c.y + 2.3f)
+        block = true, fence |= s.thin;
+      else
+        hi = std::max(hi, t);
+      (void)i;
+      return block;
+    });
+  };
+  feel(X, Z);
+  static const float DX[] = {.32f, -.32f, 0, 0}, DZ[] = {0, 0, .32f, -.32f};
+  for (int k = 0; k < 4 && block && !fence; k++) {  // a passage as wide as a man may lie beside the middle of the cell
+    const float was = hi;
+    hi = c.y;
+    feel(X + DX[k], Z + DZ[k]);
+    if (block) hi = was;
+  }
   c.wall = block;
   c.y = hi;
 }
