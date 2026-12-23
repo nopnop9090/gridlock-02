@@ -9,8 +9,13 @@
 #include "people/skinning.h"
 #include "weapons/models.h"
 
-// Where the fist is, seen from the wrist: a little along the forearm and towards the palm. The same in weaponFrame, so that the weapon sits in the hand.
-static const float FIST = .062f, PALM = .028f;
+// Where the curled fingers leave their hole, seen from the wrist: along the hand and towards the palm. The hand is drawn square to the palm, not on along
+// the forearm, which matters with a bent wrist. The same in fistTo and weaponFrame, so that the weapon sits in the hand.
+static const float FIST = .066f, PALM = .025f;
+static vec3 handWay(vec3 forearm, vec3 palm) {
+  const vec3 x = projPlane(forearm, palm);
+  return len(x) > .15f ? norm(x) : norm(forearm);
+}
 
 bool twoHands(int w) {
   const WeaponHold h = WEAPON[w].hold;
@@ -20,11 +25,11 @@ bool twoHands(int w) {
 // Brings the fist of one hand to a point: q 1 right, 0 left. palm: the way it faces.
 static void fistTo(BodyIn &b, int q, vec3 at, vec3 pole, vec3 palm, float w) {
   const vec3 sh = shoulderAt(b, q), pm = norm(palm);
-  vec3 h = at - pm * PALM - norm(at - sh) * FIST;
-  for (int i = 0; i < 3; i++) {
+  vec3 h = at - pm * PALM - handWay(at - sh, pm) * FIST;
+  for (int i = 0; i < 12; i++) {  // the forearm turns as the wrist moves, and may be nearly square to the hand: by halves, or it never settles
     vec3 c = h;
     const vec3 el = ik2(sh, c, UARM, FARM, pole);
-    h = at - pm * PALM - norm(c - el) * FIST;
+    h = lerp(h, at - pm * PALM - handWay(c - el, pm) * FIST, i < 2 ? 1.f : .45f);
   }
   reachTo(b, q, h, pole, w, pm * .112f);
 }
@@ -36,14 +41,14 @@ bool weaponFrame(const Skel &k, int w, vec3 dir, vec3 up, mat4 &X) {
   pm = norm(pm);
   if (len(dir) > .1f) {
     const bool club = isMelee(w) && w != WP_CHAINSAW;  // built along z, the edge towards x
-    const vec3 along = norm(dir), other = norm(projPlane(up, along)), o = h + fd * FIST + pm * PALM;
+    const vec3 along = norm(dir), other = norm(projPlane(up, along)), o = h + handWay(fd, pm) * FIST + pm * PALM;
     X = club ? frame(other, cross(along, other), along, o) : frame(along, cross(other, along), other, o);
     return true;
   }
   vec3 x = projPlane(fd, pm);
   if (len(x) < .1f) return false;
   x = norm(x);
-  const vec3 z = cross(-pm, x), o = h + x * .075f + pm * .028f;
+  const vec3 z = cross(-pm, x), o = h + x * FIST + pm * PALM;
   X = frame(x, cross(z, x), z, o);
   return true;
 }

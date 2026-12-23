@@ -152,10 +152,15 @@ void Bench::learn() {
     return "";
   });
   on("eye", [this](const Args &a) -> Str {  // eye right up ahead [fov] [right up ahead of what it looks at], from his chest; eye off
+    warm = 0;  // the next picture is taken anew
     if (a.str(0) == "off") return closeFov = 0, "";
     closeEye = {(float)a.num(0), (float)a.num(1), (float)a.num(2)};
     closeFov = (float)a.num(3, .6);
     closeAt = {(float)a.num(4, 0), (float)a.num(5, 0), (float)a.num(6, 0)};
+    return "";
+  });
+  on("noboard", [](const Args &) -> Str {  // the skateboard stays at home, so that it hides nothing
+    player.board = false;
     return "";
   });
   on("folk", [](const Args &a) -> Str {  // folk <ahead> [right] [thug weapon]: somebody to stand there

@@ -618,11 +618,11 @@ void Player::drawItem(const Skel &k, int item, vec3 aim, const ArmS *a) {  // wh
   } else {
     if (!weaponFrame(k, w, {0, 0, 0}, {0, 1, 0}, X)) return;
     if (!isMelee(w) && len(aim) > .1f) {
-      const vec3 h = k.j[J_HAR], fd = norm(h - k.j[J_ELR]), x0{X.m[0], X.m[1], X.m[2]};
+      const vec3 h = k.j[J_HAR], x0{X.m[0], X.m[1], X.m[2]};
       vec3 pm = k.j[J_PMR] - h;
       pm = len(pm) < .05f ? vec3{0, 0, 0} : norm(pm);
       const vec3 x = norm(lerp(x0, norm(aim), sat(len(aim)))), z = norm(projPlane({0, 1, 0}, x));
-      X = frame(x, cross(z, x), z, h + fd * .06f + pm * .028f);
+      X = frame(x, cross(z, x), z, h + norm(x0) * .066f + pm * .025f);
     }
   }
   armory.draw(w, X, s);
