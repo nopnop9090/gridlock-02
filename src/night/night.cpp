@@ -303,6 +303,7 @@ void Night::hush(float dt) {
   if ((int)(gTime * 2) != (int)((gTime - dt) * 2)) life.poll();
   police.off = on() || (phase == NP_DAWN && t < 8);
   leftoverStep(dt, on());
+  if (phase == NP_DAWN && t < 6.5f) traffic.ease = 0;  // nobody drives before the street is clear
   if (!on()) return;
   traffic.ease = 0;
   // drivers near him stop where they are and run

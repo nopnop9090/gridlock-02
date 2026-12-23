@@ -53,7 +53,7 @@ struct Shots {
   } nail[NAILS];
   struct Wave {
     vec3 p;
-    float t = -1e9f, k = 1;
+    float t = -1e9f, k = 1, floor = 0;  // floor: the ground below
   } wav[WAVES];
   struct Pin {
     int npc = -1, id = -1, joint = 0;

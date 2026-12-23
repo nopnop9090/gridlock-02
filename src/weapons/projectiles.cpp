@@ -178,7 +178,7 @@ void Shots::spray(vec3 p, vec3 v, float dps, int by) {
 }
 
 void Shots::zap(vec3 a, vec3 b, float w) { bolt[bolts++ % BOLTS] = {a, b, gTime, w, r.next()}; }
-void Shots::wave(vec3 p, float power) { wav[waves++ % WAVES] = {p, gTime, power}; }
+void Shots::wave(vec3 p, float power) { wav[waves++ % WAVES] = {p, gTime, power, W.ground(p.x, p.z, p.y + .5f).y}; }
 
 void Shots::burning(int npc, int by, float secs) {
   if (npc < 0 || npc >= NPC_ALL || !life.npc[npc].on) return;
@@ -712,11 +712,11 @@ void Shots::draw(MB &b, const Snap &sn, const View &v) {
     const float age = t - q.t;
     if (age < 0 || age > .55f) continue;
     const float k = age / .55f, R0 = (1.2f + 11 * powf(k, .55f)) * (.6f + .4f * q.k), w = .5f * (1 - k) * q.k + .05f;
-    b.st = S(lerp(vec3{1, .8f, .5f}, vec3{.6f, .55f, .5f}, k), M_GLOW, .5f, .5f * (1 - k) * (1 - k));
-    if (k < .5f)
+    b.st = S(lerp(vec3{1, .8f, .5f}, vec3{.6f, .55f, .5f}, k), M_GLOW, .5f, .13f * (1 - k) * (1 - k));
+    if (k < .4f && q.p.y - q.floor < 1.6f)  // only where it can lick the street
       for (int i = 0; i < 40; i++) {
         const float a0 = TAU * i / 40, a1 = TAU * (i + 1) / 40;
-        const vec3 c0{cosf(a0), 0, sinf(a0)}, c1{cosf(a1), 0, sinf(a1)}, o = q.p + vec3{0, .12f, 0};
+        const vec3 c0{cosf(a0), 0, sinf(a0)}, c1{cosf(a1), 0, sinf(a1)}, o{q.p.x, q.floor + .10f, q.p.z};
         b.quad(o + c0 * R0, o + c0 * (R0 + w), o + c1 * (R0 + w), o + c1 * R0);
       }
     R.light(q.p + vec3{0, 1.4f, 0}, vec3{9, 5.2f, 2.4f} * (q.k * expf(-age * 9)), 26 * (.5f + .5f * q.k));

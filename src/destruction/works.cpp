@@ -689,6 +689,7 @@ void Works::hurt(int i, vec3 at, vec3 dir, float dmg, int by) {
   q.by = by;
   const int stuff = KIND[q.kind].stuff;
   if (q.kind == PT_BARREL || q.kind == PT_BOTTLE) {
+    if (build[q.build].until < 1e8f) return;  // it is morning: somebody has emptied it, and the first cars may run into it
     if (q.fuse < 0) {  // the first hole: fuel runs out and burns
       q.leak = at - q.p;
       q.fuse = dmg > 2.5f ? r.r(.04f, .3f) : q.kind == PT_BOTTLE ? r.r(.5f, 1.1f) : r.r(1.7f, 3.2f);
@@ -723,6 +724,7 @@ void Works::blast(vec3 p, float radius, float power, int by) {
     e = norm(e + vec3{0, .15f, 0});
     q.by = by;
     if (q.kind == PT_BARREL || q.kind == PT_BOTTLE) {
+      if (build[q.build].until < 1e8f) continue;
       if (q.fuse < 0 || q.fuse > .5f) q.fuse = r.r(.06f, .42f), q.leak = e * -.2f;
       continue;
     }
@@ -965,5 +967,7 @@ void Works::mend() {
     if (b.on && b.night) b.until = gTime + 1;
   for (Build &b : build)
     if (b.on && !b.night && std::count(b.was.begin(), b.was.end(), 1)) b.until = gTime + 1, std::fill(b.was.begin(), b.was.end(), 0);
+  for (Part &q : part)
+    if (q.live && build[q.build].until < 1e8f) q.fuse = -1;
   for (Site &q : site) q.was.clear();
 }
