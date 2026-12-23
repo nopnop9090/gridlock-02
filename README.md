@@ -11,6 +11,8 @@ This is the game from Bijan Bowen’s Claude Opus 5.6 test. It began as a single
 
 ## Zombie time
 
+<p align="center"><img src="zombie-time.jpg" width="80%" alt="Zombie time: a hard-hat giant and his friends come down the street"></p>
+
 Ordinary evenings stay ordinary. Zombie time comes only when you hold **Y** (or choose START ZOMBIE TIME in the pause menu), or when its timer runs out. The sun drops in a time lapse, the streets empty, and the dead come up out of the ground until the clock at the top is empty and it is morning again. The reason is THE BIJAN.
 
 Before it gets dark, visit the **depots** (orange gun on the map) for weapons, ammunition, upgrades and armour, and the **clinics** (green cross) for wounds, bites and medkits. Both are shut in the dark. What you do out there raises your rank, and each rank opens better shelves. If you die, the night is lost: you keep your weapons and your rank, and lose half the ammunition, half the medkits, the armour and some cash.
