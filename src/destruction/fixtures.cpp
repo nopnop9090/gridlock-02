@@ -339,6 +339,14 @@ void Fixtures::step(float dt) {
         continue;
       }
     }
+    if (loss[k].gone && loss[k].felled) {
+      busy = true;
+      if (gTime < loss[k].rise + 2.6f) continue;
+      if (loss[k].prop >= 0) W.mendProp(loss[k].prop);
+      loss.erase(loss.begin() + (long)k);
+      k--;
+      continue;
+    }
     if (!loss[k].felled || loss[k].landed || loss[k].gone) continue;
     busy = true;
     const float t = gTime - loss[k].down;
@@ -386,13 +394,13 @@ void Fixtures::step(float dt) {
 
 void Fixtures::draw(const Snap &s, const View &v) {
   for (const Loss &q : loss) {
-    if (!q.felled || s.t < q.down || q.gone) continue;
+    if (!q.felled || s.t < q.down) continue;
     if (len(q.p - v.eye) > 190) continue;
     const float t = s.t - q.down;
     const vec3 f = yawDir(q.lean), ax = cross(vec3{0, 1, 0}, f);
     const mat4 stand = mAt(q.p, q.yaw);
     if (isTree(q.kind)) {
-      const float a = leaning(t), low = .30f * smooth(.3f, 1.4f, a);
+      const float a = leaning(t) * bent(q, s.t), low = .30f * smooth(.3f, 1.4f, a);
       const int j = q.kind - PR_TREE_A;
       const mat4 X = mTrans({0, -low, 0}) * turned(q.p + vec3{0, HINGE, 0}, ax, a) * stand;
       R.inst(&top[j], X);
@@ -402,27 +410,36 @@ void Fixtures::draw(const Snap &s, const View &v) {
       continue;
     }
     // folds up: the posts lean over and the roof comes down on them
-    const float k = smooth(0, .55f, t) * (1 - .06f * fabsf(sinf(t * 14)) * expf(-t * 4)), h = PROPS[q.kind].h;
+    const float k = smooth(0, .55f, t) * (1 - .06f * fabsf(sinf(t * 14)) * expf(-t * 4)) * bent(q, s.t);
     mat4 X;  // shear along f and lose height, seen from its foot
     X.m[4] = f.x * k * .62f, X.m[6] = f.z * k * .62f;
     X.m[5] = 1 - k * .66f;
     const mat4 tilt = mQuat(qaxis(norm(ax + f * .4f), k * .11f));
     R.inst(&W.propMesh[q.kind], mTrans(q.p) * tilt * X * mTrans(-q.p) * stand);
-    (void)h;
   }
 }
 
 void Fixtures::mend() {
-  for (Loss &q : loss) q.gone = true, q.last = gTime;
+  for (Loss &q : loss) {
+    if (q.gone) continue;
+    q.gone = true;
+    q.last = gTime;
+    q.fire = -1;
+    if (!q.felled) continue;
+    q.rise = gTime + r.r(.4f, 3.f);
+    if (q.sol >= 0) W.dropSolid(q.sol);
+    q.sol = -1;
+    busy = true;
+  }
 }
 
 void Fixtures::tidy(vec3 eye, vec3 fwd) {
   for (size_t k = 0; k < loss.size();) {
     Loss &q = loss[k];
     const vec3 e = q.p - eye;
-    if (q.gone) {
+    if (q.gone && !q.felled) {
       const bool seen = dot(e, fwd) > -3 && len(e) < 160;
-      if (seen && gTime < q.last + 25 && !(q.felled && false)) {
+      if (seen && gTime < q.last + 25) {
         k++;
         continue;
       }

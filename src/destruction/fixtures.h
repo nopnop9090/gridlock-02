@@ -21,6 +21,7 @@ struct Fixtures {
     vec3 p;
     float yaw = 0, hurt = 0, last = 0;
     float dark = 1e9f, bare = 1e9f, down = 1e9f;  // lamp shot out, glass gone, the whole thing down: when
+    float rise = 1e9f;                            // when what fell begins to stand up again
     float lean = 0, fire = -1;                    // which way a tree fell; seconds until the gas in a food cart goes up
     int sol = -1, by = -1;                        // the trunk across the road
     bool felled = false, landed = false, gone = false;  // felled: draws itself lying; gone: being repaired
@@ -51,6 +52,7 @@ struct Fixtures {
   void fell(Loss &q, vec3 dir);
   void fold(Loss &q, vec3 dir);
   void apply(Loss &q);
+  static float bent(const Loss &q, float t) { return 1 - smooth(q.rise, q.rise + 2.6f, t); }
   bool mending = false;
 };
 inline Fixtures fixtures;

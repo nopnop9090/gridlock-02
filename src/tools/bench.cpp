@@ -119,6 +119,16 @@ void Bench::learn() {
   });
   on("wait", [this](const Args &a) { return steps(a.num(0), false); });
   on("run", [this](const Args &a) { return steps(a.num(0), true); });
+  on("time", [this](const Args &a) -> Str {  // time n [label]: n steps without and n with a picture, and what they took
+    const double n = std::max(1., a.num(0)), t0 = sys::now();
+    steps(n, false);
+    glFinish();
+    const double t1 = sys::now();
+    steps(n, true);
+    glFinish();
+    printf("time %s: %.3f ms a step, %.1f ms a picture\n", a.str(1, "").c_str(), (t1 - t0) / n * 1000, (sys::now() - t1) / n * 1000);
+    return "";
+  });
   on("key", [this](const Args &a) -> Str {
     const int s = source(a.str(0));
     const Str how = a.str(1, "tap");
