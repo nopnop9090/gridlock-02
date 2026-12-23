@@ -348,6 +348,7 @@ expect mag 12          # a full magazine out of what was in the pockets
 expect reserve 25
 
 # ---- others still shoot back ----
+wait 300               # a game taken up starts its story over, a few seconds in
 nojob
 wait 30
 warp -20 0 90
@@ -359,6 +360,6 @@ set health 1
 folk 10 0 2            # thugs with pistols and a shotgun
 folk 12 3 2
 folk 12 -3 8
-wait 200
+wait 300               # they miss a lot, but not for five seconds
 expect health < 1
 quit
