@@ -1,4 +1,6 @@
 // GRIDLOCK '02 - cab fares, police work, races, laps, tricks, the export list
+#include "night/clinics.h"
+#include "night/depots.h"
 #include "night/night.h"
 #include "missions/side_jobs.h"
 
@@ -646,6 +648,8 @@ void Missions::step(float dt) {
   restT = std::max(0.f, restT - dt);
   callT = std::max(0.f, callT - dt);
   places.step(dt);
+  clinics.step(dt);
+  depots.step(dt);
   sceneStep(dt);
   if (!call.empty() && night.phase == NP_DAY) {
     call.front().t -= dt;

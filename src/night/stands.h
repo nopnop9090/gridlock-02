@@ -24,7 +24,7 @@ inline const Stand CLINIC[] = {
     {"MIDTOWN EAST CLINIC", {1307.78f, .14f, -420.00f}, 0},      {"TURTLE BAY CLINIC", {1580.00f, .14f, 86.72f}, -PI / 2},
     {"GARMENT CLINIC", {550.00f, .14f, 694.72f}, -PI / 2},       {"EAST RIVER CLINIC", {1801.00f, .14f, 901.28f}, PI / 2},
     {"ELEVENTH AVENUE CLINIC", {-297.00f, .14f, 293.28f}, PI / 2}, {"MURRAY HILL CLINIC", {1100.00f, .14f, 618.72f}, -PI / 2},
-    {"ZOO GATE CLINIC", {840.00f, .14f, -977.28f}, -PI / 2},     {"PALISADE CLINIC", {-1572.80f, 40.14f, 99.80f}, 0}};
+    {"ZOO GATE CLINIC", {900.00f, .14f, -977.28f}, -PI / 2},     {"PALISADE CLINIC", {-1572.80f, 40.14f, 99.80f}, 0}};
 inline const int CLINIC_N = sizeof CLINIC / sizeof *CLINIC;
 // The first one is a table under an awning, see places.cpp. The names are painted in this order, see paintNight
 inline const Stand DEPOT[] = {

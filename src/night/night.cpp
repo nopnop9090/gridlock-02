@@ -197,6 +197,7 @@ void Night::begin(NightWhy why) {
   snd.play(SX_ALERT, .8f);
   snd.play(SX_POWERDOWN, .9f);
   life.alarm(hero.p, 130, L_NIGHTFALL, 30);
+  gDash.say("IT IS DARK", fmt("%d MINUTES UNTIL MORNING.  DO NOT SAY ITS NAME.", LENGTH[length]), 0xe5382a, 5);
   if (why == NW_TIMER) gDash.talk("RADIO", W_RADIO_BEGIN[r.i(W_RADIO_BEGIN_N)], 5);
 }
 
@@ -231,6 +232,7 @@ void Night::end(NightWhy why) {
   xp += 60 + 10 * std::min(nights, 12);
   progress.earn(60 + 10 * std::min(nights, 12));
   go(NP_DAWN);
+  gDash.big.clear();
   from = fmodf(gEnv.hour + 24, 24.f);
   way = fmodf(6.9f - from + 24, 24.f);
   zombies.crumble();
@@ -402,6 +404,7 @@ void Night::step(float dt) {
         sirenT = 2;
         surge = 1;
         snd.play(SX_ALERT, .9f, 0, .84f);
+        gDash.say("IT LEANS IN", "THEY FEEL IT TOO.  HOLD OUT UNTIL IT IS LIGHT.", 0xe5382a, 3.6f);
         snd.play(SX_WHISPER, 1);
       }
       if (left <= 0) end(NW_TIME_UP);
@@ -424,8 +427,6 @@ void Night::step(float dt) {
   }
   if (fix >= 0 && on()) dread = fix;
   atmosphere.step(dt);
-  clinics.step(dt);
-  depots.step(dt);
 }
 
 // ---- rewards ------------------------------------------------------------------

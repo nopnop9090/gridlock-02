@@ -1,0 +1,81 @@
+# One zombie time from the key to the morning, and one that is lost: gridlock --script tests/scripts/night.txt --out out/night --mute
+wait 60
+play
+set pace 10
+wait 10
+set cash 6000
+warp 485 219.4 -90
+infect .4
+set health .5
+wait 60
+run 4
+shot 01_clinic_front
+key E
+wait 5
+run 4
+shot 02_clinic
+key DOWN
+key RETURN
+key UP
+key RETURN
+key DOWN
+key DOWN
+key RETURN
+state
+key ESC
+wait 5
+rank 4
+warp 253.7 880 180
+wait 30
+key E
+wait 5
+key 4
+key RIGHT
+key RIGHT
+key RETURN
+run 4
+shot 03_depot
+key ESC
+key ESC
+key ESC
+wait 5
+state
+warp 462 190 -100
+key Y down
+wait 90
+key Y up
+wait 5
+state
+run 4
+shot 04_dusk
+wait 850
+state
+run 4
+shot 05_hunt
+night kill 24
+run 4
+shot 06_streak
+night left 70
+wait 60
+night dread .9
+run 4
+shot 07_frenzy
+night left 1
+wait 70
+state
+wait 300
+run 4
+shot 08_morning
+wait 500
+state
+night begin
+wait 900
+night kill 5
+set health 0
+wait 30
+state
+wait 700
+run 4
+shot 09_lost
+state
+quit

@@ -33,7 +33,10 @@ void Progress::earn(int points) {
   if (rank == was) return;
   snd.play(SX_RANKUP, .8f);
   const std::string o = opens(rank);
-  gDash.say(fmt("RANK %d", rank), std::string(title(rank)) + (o.empty() ? "" : ".  NEW AT THE DEPOT: " + o), 0x9fe04a, 3.6f);
+  if (night.hunting())  // no banner across the picture while they come at him
+    gDash.hint(fmt("RANK %d: ", rank) + title(rank) + (o.empty() ? "" : ". New at the depot: " + o), 5);
+  else if (night.phase != NP_DAWN)  // then the card tells it
+    gDash.say(fmt("RANK %d", rank), std::string(title(rank)) + (o.empty() ? "" : ".  NEW AT THE DEPOT: " + o), 0x9fe04a, 3.6f);
 }
 
 void Progress::bitten(float a) {

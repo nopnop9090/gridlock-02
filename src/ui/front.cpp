@@ -451,7 +451,7 @@ void Front::draw(const Snap &s, float dt) {
   }
   const float bx = 392, bw = std::min(W_ - bx - 44, 900.f), by = title ? 262 : 160,
               bh = std::min(H - by - 74, page == OPTIONS ? 94 + OPT_N * 46 - 10.f
-                                         : page == STATS ? 536.f
+                                         : page == STATS ? 474.f
                                                          : 999.f);
   if (title) {
     float z = std::min(142.f, W_ * .105f);
@@ -576,12 +576,12 @@ void Front::stats(float x, float y, float w) {
   ink.checkRow(x + 22, y + 56, w - 44, 3.6f, .85f);
   float cw = (w - 56) / 2;
   for (size_t i = 0; i < f.size(); i++) {
-    float xx = x + 28 + (i % 2) * cw, yy = y + 92 + (i / 2) * 37;
+    float xx = x + 28 + (i % 2) * cw, yy = y + 86 + (i / 2) * 32;
     ink.fit(FN_BODY, 18, xx, yy, C(Ink::PAPER), f[i].first, cw * .56f);
     ink.text(FN_STEN, 24, xx + cw - 26, yy, C(0xffffff), f[i].second, 1);
-    ink.box(xx, yy + 17, cw - 26, 1.2f, 0, C(Ink::DUST, .35f));
+    ink.box(xx, yy + 15, cw - 26, 1.2f, 0, C(Ink::DUST, .35f));
   }
-  float yy = y + 92 + 6 * 37 + 12;
+  float yy = y + 86 + 6 * 32 + 12;
   ink.text(FN_STEN, 21, x + 28, yy + 4, C(0xe5463a), "WHEN IT IS DARK");
   ink.text(FN_BODY, 16, x + w - 30, yy + 4, C(Ink::PAPER, .85f), fmt("Rank %d, ", progress.rank) + Progress::title(progress.rank), 1);
   {
@@ -596,7 +596,7 @@ void Front::stats(float x, float y, float w) {
       ink.box(xx, zy + 15, cw3 - 22, 1.2f, 0, C(Ink::DUST, .35f));
     }
   }
-  yy += 120;
+  yy += 108;
   double all = 1;
   for (double q : tally.way) all += q;
   static const char *N[4] = {"On foot", "On the board", "At the wheel", "On two wheels"};
