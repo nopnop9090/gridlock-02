@@ -18,6 +18,7 @@
 #include "render/fx.h"
 #include "render/renderer.h"
 #include "render/view.h"
+#include "traffic/traffic.h"
 #include "ui/dash.h"
 #include "vehicles/garage.h"
 #include "weapons/arsenal.h"
@@ -78,8 +79,14 @@ void Errands::init() {
   crate.upload(m);
 }
 
+// Nobody owns the van or the bus any more: it goes when nobody looks, or every errand would cost the city a car for good.
+static void leave(int car, uint32_t gen) {
+  if (car >= 0 && cars.v[car].on && cars.v[car].gen == gen) traffic.stray.push_back({car, gen, gTime});
+}
+
 void Errands::clear() {
   if (cur >= 0) gDash.clearJob();
+  leave(car, gen);
   for (auto &q : prop) q.t1 = std::min(q.t1, gTime + 20);
   cur = car = -1;
   pause = 16;
@@ -170,6 +177,7 @@ void Errands::finish(bool won) {
     snd.play(SX_POWERDOWN, .35f);
   }
   if (car >= 0 && cars.v[car].on && cars.v[car].gen == gen) cars.v[car].lights = 0;
+  leave(car, gen);
   if (cur == ER_GENERATOR && won) prop[0].lit = gTime;
   if (cur == ER_DROP) prop[0].t1 = gTime + (won ? .1f : 6.f);
   gDash.clearJob();

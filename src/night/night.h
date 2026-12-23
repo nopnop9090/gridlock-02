@@ -28,7 +28,7 @@ struct Night {
   void begin(NightWhy why);
   void end(NightWhy why);
   void step(float dt);  // once per tick, only while the game is played
-  // A zombie has died by the player's doing. kind: ZomKind, weapon: Weapon or -1 (car, fire, wreck), head: killed by a hit to the head
+  // A zombie has died by the player's doing. kind: ZomKind, weapon: Weapon, WP_MOLOTOV for any fire, WP_GRENADE for any blast, -1 for cars, head: killed by a hit to the head
   void killed(int kind, vec3 p, int weapon, bool head);
 
   // ---- what the player can set. The lists hold minutes ----
