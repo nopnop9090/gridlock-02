@@ -74,13 +74,27 @@ std::string saveFolder() {
     if (c == '\\') c = '/';
   return s + "/GRIDLOCK 02";
 }
+// A virus scanner or the search index may hold a file for a moment, just after it was written: that passes.
+template <class F>
+static bool patient(F &&f) {
+  for (int i = 0;; i++) {
+    if (f()) return true;
+    const DWORD e = GetLastError();
+    if (i >= 12 || (e != ERROR_SHARING_VIOLATION && e != ERROR_LOCK_VIOLATION && e != ERROR_ACCESS_DENIED)) return false;
+    Sleep(25);
+  }
+}
 Look read(const std::string &file, std::string &out, size_t limit) {
   const std::wstring w = wide(file);
   const DWORD a = GetFileAttributesW(w.c_str());
   if (a == INVALID_FILE_ATTRIBUTES) return NOTHING;
   if (a & FILE_ATTRIBUTE_DIRECTORY) return UNREADABLE;
-  const HANDLE h = CreateFileW(w.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (h == INVALID_HANDLE_VALUE) return UNREADABLE;
+  HANDLE h = INVALID_HANDLE_VALUE;
+  if (!patient([&] {
+        h = CreateFileW(w.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        return h != INVALID_HANDLE_VALUE;
+      }))
+    return UNREADABLE;
   LARGE_INTEGER n;
   bool ok = GetFileSizeEx(h, &n) && (unsigned long long)n.QuadPart < limit;
   if (ok) {
@@ -99,7 +113,7 @@ bool write(const std::string &dir, const std::string &name, const std::string &s
   if (h == INVALID_HANDLE_VALUE) return false;
   DWORD n = 0;
   bool ok = (s.empty() || WriteFile(h, s.data(), (DWORD)s.size(), &n, nullptr)) && n == s.size() && FlushFileBuffers(h);
-  ok = CloseHandle(h) && ok && MoveFileExW(tmp.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+  ok = CloseHandle(h) && ok && patient([&] { return MoveFileExW(tmp.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0; });
   if (!ok) DeleteFileW(tmp.c_str());
   return ok;
 }
