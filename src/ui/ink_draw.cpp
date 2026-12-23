@@ -239,10 +239,14 @@ void Ink::poly(const std::vector<vec2> &q, vec4 c) {  // convex; the edge fades 
 
 // ---- small parts used everywhere --------------------------------------------
 std::string Ink::mark(std::string k) const {
-  if (k.size() == 1 || k == "WASD")
-    for (char &c : k)
-      if (c >= 'A' && c <= 'Z') c = label[c - 'A'];
-      else if (c == ',') c = label[26];
+  if (k.size() == 1 || k == "WASD") {
+    for (char &c : k) {
+      if (c >= 'A' && c <= 'Z')
+        c = label[c - 'A'];
+      else if (c == ',')
+        c = label[26];
+    }
+  }
   return k;
 }  // label: what the letter keys of this keyboard have printed on them (90_main asks the system)
 

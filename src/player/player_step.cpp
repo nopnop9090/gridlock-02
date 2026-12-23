@@ -656,7 +656,7 @@ void Player::torch(const Snap &s, const View &v) {
   if (s.mode == PM_RAGDOLL) d = norm(s.sk.j[J_HEAD] - s.sk.j[J_PELVIS] + f * .5f);
   const float shy = gEnv.dread > .6f && sinf(s.t * 41) + sinf(s.t * 67.3f) + sinf(s.t * 11.7f) > 2.35f - 1.1f * (gEnv.dread - .6f) ? .35f : 1.f;
   const vec3 p = chest + d * .30f + vec3{0, .12f, 0};
-  R.light(p, vec3{6.2f, 5.9f, 5.0f} * (on * shy), 46, d, .80f);
+  R.light(p, vec3{4.4f, 4.2f, 3.6f} * (on * shy), 46, d, .80f);
   R.light(p + d * .5f, vec3{.30f, .29f, .25f} * (on * shy), 7);  // what spills beside it
   fx.shine(p, vec3{.9f, .85f, .7f} * (on * shy * .35f * std::max(0.f, dot(d, norm(v.eye - p)))), .5f, .02f);
 }
